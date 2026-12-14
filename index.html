@@ -1,0 +1,2472 @@
+<meta charset="utf-8">
+<title>Amanhecer na Arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: jogo em tela cheia; HUD nos cantos; abertura ancorada embaixo à esquerda sobre a arena viva */
+  :root {
+    --ink: #fff7ee;
+    --dim: rgba(255, 240, 225, .72);
+    --gold: #f2c76b;
+    --bloom: #ff7aa8;
+    --dusk: #1d1622;
+    --veil: rgba(26, 16, 28, .74);
+    --line: rgba(255, 236, 210, .26);
+    --vig: 20, 8, 14;
+    --f-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+    --f-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--dusk); color: var(--ink); font-family: var(--f-body); }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; opacity: .3;
+    background: radial-gradient(ellipse at center, transparent 48%, rgba(var(--vig), .85) 100%); }
+  #poison { position: fixed; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(255,90,160,.05) 30%, rgba(255,60,140,.55) 100%); mix-blend-mode: screen; }
+
+  .hud { position: fixed; pointer-events: none; font-family: var(--f-mono); text-shadow: 0 1px 10px rgba(0,0,0,.5); }
+  .hud-tl { top: calc(18px + env(safe-area-inset-top, 0px)); left: calc(20px + env(safe-area-inset-left, 0px)); }
+  .hud-tr { top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(20px + env(safe-area-inset-right, 0px)); text-align: right; }
+  .clock, .big { font-size: 26px; font-weight: 500; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 13px; color: var(--dim); }
+  .sub { font-size: 12px; color: var(--dim); letter-spacing: .06em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .breath { left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+  .bar { width: min(220px, 40vw); height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; transition: background .3s; }
+  .bar i.low { background: #ff5c7a; }
+  .tip { left: 50%; transform: translateX(-50%); bottom: calc(60px + env(safe-area-inset-bottom, 0px)); font-family: var(--f-body);
+    font-size: 13px; color: var(--ink); transition: opacity 1.2s ease; white-space: nowrap; }
+  .count { left: 50%; top: 42%; transform: translate(-50%, -50%); font-family: var(--f-display); font-size: clamp(90px, 18vw, 220px);
+    line-height: 1; color: var(--ink); text-shadow: 0 4px 40px rgba(60,20,30,.5); font-variant-numeric: tabular-nums; text-align: center; }
+  .count small { display: block; font-family: var(--f-mono); font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--dim); margin-top: 6px; }
+
+  .screen { position: fixed; inset: 0; display: flex; align-items: flex-end;
+    padding: calc(32px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(100deg, var(--veil) 0%, rgba(26,16,28,.4) 45%, transparent 72%); box-sizing: border-box; }
+  .panel { max-width: 35rem; display: flex; flex-direction: column; gap: 18px; margin-left: clamp(0px, 4vw, 64px); margin-bottom: clamp(0px, 4vh, 48px); }
+  .eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(54px, 9vw, 124px); line-height: .88; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+  h1 em { color: var(--gold); }
+  .lede { font-size: 16px; line-height: 1.6; color: var(--dim); margin: 0; max-width: 31rem; }
+  .lede b { color: var(--bloom); font-weight: 600; }
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 18px; font-size: 13px; color: var(--dim); margin: 4px 0 0; padding: 0; list-style: none; }
+  .keys li { display: flex; gap: 8px; align-items: center; }
+  kbd { font-family: var(--f-mono); font-size: 11px; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; background: rgba(255,240,225,.07); }
+  .go { align-self: flex-start; font: 600 15px var(--f-body); color: #2c1a0c; background: var(--gold); border: 0; border-radius: 999px;
+    padding: 14px 26px; cursor: pointer; letter-spacing: .02em; transition: transform .15s ease, background .2s; }
+  .go:hover { transform: translateY(-1px); background: #ffd88e; }
+  .go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .fine { font-size: 12px; color: var(--dim); margin: 0; opacity: .85; }
+  .touch-only { display: none; }
+  @media (pointer: coarse) { .touch-only { display: block; } .mouse-only { display: none; } }
+
+  #touch .stick { position: fixed; left: calc(28px + env(safe-area-inset-left, 0px)); bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    width: 116px; height: 116px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,240,225,.05); pointer-events: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255,210,150,.4); }
+  #jumpBtn { position: fixed; right: calc(28px + env(safe-area-inset-right, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    width: 78px; height: 78px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,240,225,.08); color: var(--ink);
+    font: 600 12px var(--f-body); letter-spacing: .12em; text-transform: uppercase; }
+  .hud-tr canvas { display: block; width: 140px; height: 140px; margin: 10px 0 0 auto; }
+  .bars { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center;
+    font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+  .bar i#hp { background: #6fdc8c; }
+  .bar i#hp.low { background: #ff4f6d; }
+  .weapon { left: 50%; transform: translateX(-50%); bottom: calc(68px + env(safe-area-inset-bottom, 0px)); font-size: 13px; white-space: nowrap; }
+  .tip { bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important; }
+  .prompt { left: 50%; top: 58%; transform: translateX(-50%); font-size: 13px; color: var(--gold); white-space: nowrap; }
+  .cross { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255,247,238,.85); }
+  #hit { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -52%); font: 600 30px var(--f-mono); color: #ffd23f; opacity: 0; pointer-events: none; }
+  #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(190,10,30,.75) 100%); }
+  #feed { left: calc(20px + env(safe-area-inset-left, 0px)); top: 90px; font-size: 12px; line-height: 1.8; max-width: min(360px, 55vw); }
+  #banner { left: 50%; top: 15%; transform: translateX(-50%); text-align: center; width: min(90vw, 640px); }
+  #banner b { display: block; font: 400 clamp(34px, 6vw, 64px)/1 var(--f-display); }
+  #banner span { font-size: 13px; color: var(--ink); }
+  #memorial { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: 110px; text-align: right; white-space: pre-line; font-size: 11px; line-height: 1.5; max-height: 52vh; overflow: hidden; }
+  #memorial b { display: block; font: italic 26px var(--f-display); color: var(--gold); }
+  .tag { position: fixed; left: 0; top: 0; pointer-events: none; font: 600 11px var(--f-body); text-align: center; white-space: nowrap; padding: 3px 8px 5px; background: rgba(29,22,34,.66); border-bottom: 2px solid; border-radius: 5px; }
+  .tag b { display: block; } .tag span { color: var(--dim); font-weight: 400; }
+  .tag i { display: block; height: 3px; margin-top: 3px; background: rgba(255,255,255,.2); } .tag u { display: block; height: 100%; background: #6fdc8c; }
+  #spec { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; font: 12px var(--f-mono); text-shadow: 0 1px 8px #000; }
+  #hud.watching :is(.bars, .weapon, .cross, .prompt, .tip) { display: none; }
+  #end .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  #touch .act { position: fixed; border-radius: 50%; width: 52px; height: 52px; border: 1px solid var(--line); background: rgba(255,240,225,.1); color: var(--ink); font: 600 10px var(--f-body); text-transform: uppercase; }
+  @media (pointer: coarse) { .bars { bottom: 12px; } .weapon { bottom: 52px; } #feed { font-size: 10px; } .hud-tr canvas { width: 104px; height: 104px; } }
+  @media (pointer: coarse) { #jumpBtn { right: 16px !important; bottom: 24px !important; } #touch .stick { bottom: 24px; } .hud-tr canvas { width: 84px; height: 84px; } .bars .bar { width: 130px; } #memorial { display: none; } }
+  @media (max-height: 520px) {
+    .screen { overflow-y: auto; align-items: flex-start; padding-top: 14px; padding-bottom: 14px; }
+    .panel { gap: 8px; margin-bottom: 0; }
+    h1 { font-size: 44px; } h1 br { display: none; } h1 em { margin-left: .22em; }
+    .lede { font-size: 13px; line-height: 1.45; } .keys { display: none; }
+    .count { font-size: 80px; } #banner { top: 8%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .go, .tip { transition: none; } }
+</style>
+
+<canvas id="c" aria-label="Jogo 3D: sobreviva contra 47 tributos num prado florido"></canvas>
+<div id="poison"></div>
+<div id="vignette"></div>
+
+<div id="hurt"></div>
+<div id="hud" hidden>
+  <div class="hud hud-tl"><div class="clock" id="clock">05:41</div><div class="sub" id="sun">dia 1</div></div>
+  <div class="hud hud-tr"><div class="big" id="alive">48 <small>vivos</small></div><div class="sub" id="kills">0 abates</div><canvas id="radar" width="140" height="140"></canvas></div>
+  <div class="bars hud"><span>vida</span><div class="bar"><i id="hp"></i></div><span>fôlego</span><div class="bar"><i id="stam"></i></div></div>
+  <div class="hud weapon" id="weapon">Punhos</div>
+  <div class="hud cross"></div>
+  <div id="hit">×</div>
+  <div class="hud prompt" id="prompt"></div>
+  <div class="hud" id="feed"></div>
+  <div class="hud" id="banner" hidden></div>
+  <div class="hud" id="memorial" hidden><b>Os caídos de hoje</b><span id="memorialList"></span></div>
+  <div class="hud tip" id="tip"></div>
+  <div class="hud count" id="count" hidden></div>
+  <div id="tags"></div>
+</div>
+
+<div id="touch" hidden>
+  <div class="stick" id="stick"><i id="knob"></i></div>
+  <button id="jumpBtn" type="button">pular</button>
+  <button class="act" id="bHit" type="button" style="right:118px;bottom:24px">golpe</button>
+  <button class="act" id="bThrow" type="button" style="right:118px;bottom:82px">atirar</button>
+  <button class="act" id="bUse" type="button" style="right:62px;bottom:112px">pegar</button>
+  <button class="act" id="bNext" type="button" style="right:6px;bottom:112px">arma</button>
+  <button class="act" id="bHeal" type="button" style="right:62px;bottom:170px">curar</button>
+  <button class="act" id="bDodge" type="button" style="right:176px;bottom:24px">esquiva</button>
+  <button class="act" id="bCrouch" type="button" style="right:176px;bottom:82px">agachar</button>
+</div>
+
+<div id="spec" hidden><span id="specInfo"></span><button class="go" id="skipBtn" type="button">Ver quem vence agora</button></div>
+
+<section class="screen" id="intro">
+  <div class="panel">
+    <div class="eyebrow">A Grande Prova · 48 entram, 1 sai</div>
+    <h1>Amanhecer<br><em>na Arena</em></h1>
+    <p class="lede">Você é <b>Nico Ventura</b>, da Vila Candeia. Quando o gongo soar, outros 47 tributos vão correr. Arme-se no Relicário ou fuja para longe, sobreviva à noite e à tempestade, e seja o último de pé. Não respire o pólen das <b>flores vermelhas</b>.</p>
+    <ul class="keys mouse-only">
+      <li><kbd>W A S D</kbd> andar</li>
+      <li><kbd>Shift</kbd> correr</li>
+      <li><kbd>Espaço</kbd> pular</li>
+      <li><kbd>Clique</kbd> golpear</li>
+      <li><kbd>Botão dir.</kbd> arremessar</li>
+      <li><kbd>E</kbd> pegar / aliar</li>
+      <li><kbd>1–5</kbd> armas</li>
+      <li><kbd>C</kbd> agachar</li>
+      <li><kbd>Q</kbd> esquivar</li>
+      <li><kbd>F</kbd> curar</li>
+    </ul>
+    <p class="lede touch-only">Arraste no lado esquerdo para andar e no lado direito para olhar. Os botões à direita lutam, pegam e curam.</p>
+    <button class="go" id="startBtn" type="button">Subir na plataforma</button>
+    <p class="fine">Uma partida dura de 15 a 20 minutos. Use fones.</p>
+  </div>
+</section>
+
+<section class="screen" id="pause" hidden>
+  <div class="panel">
+    <div class="eyebrow" id="pauseInfo">pausado</div>
+    <h1>Respire<em>.</em></h1>
+    <button class="go" id="resumeBtn" type="button">Voltar à arena</button>
+  </div>
+</section>
+
+<section class="screen" id="end" hidden>
+  <div class="panel">
+    <div class="eyebrow" id="endEyebrow"></div>
+    <h1 id="endTitle"></h1>
+    <p class="lede" id="endText"></p>
+    <div class="row"><button class="go" id="againBtn" type="button">Jogar de novo</button><button class="go" id="watchBtn" type="button">Assistir até o fim</button></div>
+  </div>
+</section>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const isTouchDevice = matchMedia('(pointer: coarse)').matches;
+const Q = isTouchDevice ? .45 : 1;          // qualidade: menos instâncias no celular
+
+// ---------------------------------------------------------------- constantes
+const RUN = 12, WALK = 5, SWIM = 3.2, EYE = 1.7, WATER = -3, LIMIT = 714, CLIFF_Z = 448, FIELD_Z = 449.5;
+const START_MIN = 5 * 60 + 41;
+const PLATE_R = 38, PLATES = 48;
+const PAL = { pink: '#ff4f8b', yellow: '#ffd23f', violet: '#9b5de5', orange: '#ff7b3a', white: '#fbf8ff', red: '#e5233f', blue: '#5fb8ff', blush: '#ff9cc6', lilac: '#c7a6ff' };
+
+// ---------------------------------------------------------------- ruído
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rng = mulberry32(50);
+const perm = new Uint8Array(512);
+{ const p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm[i] = p[i & 255]; }
+const h2 = (ix, iz) => perm[perm[ix & 255] + (iz & 255)] / 255;
+function vnoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = h2(ix, iz), b = h2(ix + 1, iz), c = h2(ix, iz + 1), d = h2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+function fbm(x, z, o) {
+  let s = 0, a = .5, n = 0;
+  for (let i = 0; i < o; i++) { s += a * vnoise(x, z); n += a; const nx = x * 1.62 + z * 1.18, nz = -x * 1.18 + z * 1.62; x = nx + 17.3; z = nz - 9.1; a *= .5; }
+  return s / n;
+}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// riacho: serpenteia pelo prado do norte até o penhasco
+const streamX = (z) => 120 + Math.sin(z * .0065) * 62 + Math.sin(z * .017 + 1) * 16;
+const meadowDist = (x, z) => Math.hypot(x * .82, z);
+const POND = { x: -95, z: 150 };
+
+// canteiros de flores vermelhas com pólen venenoso
+const poison = [];
+for (let t = 0; t < 2000 && poison.length < 16; t++) {
+  const x = (rng() - .5) * 560, z = (rng() - .5) * 520, md = meadowDist(x, z), d = Math.hypot(x, z);
+  if (md > 280 || d < 70 || Math.abs(x - streamX(z)) < 22 || Math.hypot(x - POND.x, z - POND.z) < 50) continue;
+  if (poison.some(p => Math.hypot(p.x - x, p.z - z) < 45)) continue;
+  poison.push({ x, z, r: 6 + rng() * 6 });
+}
+
+function height(x, z) {
+  const d = Math.hypot(x, z);
+  let h = (fbm(x * .004, z * .004, 5) - .5) * 50 + (fbm(x * .0012 + 31, z * .0012 - 7, 3) - .5) * 70;
+  const e = smooth(430, 760, d) * (1 - smooth(250, 420, z));
+  h += e * e * (170 + 110 * fbm(x * .007 + 5, z * .007 + 9, 4));
+  // montanha nevada a leste
+  const pd = Math.hypot(x - 560, z + 90);
+  const ridge = 1 - Math.abs(fbm(x * .009 + 2, z * .009 + 7, 4) * 2 - 1);
+  h += 430 * Math.exp(-((pd / 235) ** 2)) * (.72 + .4 * ridge);
+  // prado: suaviza tudo numa planície ondulada
+  const md = meadowDist(x, z), m = smooth(170, 360, md);
+  const meadowH = 2 + (fbm(x * .009, z * .009, 3) - .5) * 8;
+  h = meadowH + (h - meadowH) * m;
+  // lago
+  const pk = 1 - smooth(18, 60, Math.hypot(x - POND.x, z - POND.z));
+  h = h * (1 - pk) + -8 * pk;
+  // riacho
+  const sk = (1 - smooth(2.5, 10, Math.abs(x - streamX(z)))) * (1 - smooth(330, 430, Math.abs(z - 20)));
+  h -= sk * 7.5;
+  // canteiros venenosos levemente elevados
+  for (const p of poison) { const q = Math.hypot(x - p.x, z - p.z); if (q < p.r * 1.6) h += 1.1 * (1 - smooth(0, p.r * 1.6, q)); }
+  // penhasco ao sul
+  const cz = CLIFF_Z + (fbm(x * .03, 3.3, 2) - .5) * 2;
+  h -= smooth(cz, cz + 5, z) * 420;
+  h += (fbm(x * .05, z * .05, 2) - .5) * 1;
+  return h;
+}
+function slopeAt(x, z) {
+  const dx = height(x + 1, z) - height(x - 1, z), dz = height(x, z + 1) - height(x, z - 1);
+  return 1 - 2 / Math.hypot(dx, 2, dz);
+}
+
+// ---------------------------------------------------------------- renderer / pós-processamento
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+const PR = Math.min(devicePixelRatio, isTouchDevice ? 1.25 : 1.5);
+renderer.setPixelRatio(PR);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = .62;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .1, 12000);
+camera.rotation.order = 'YXZ';
+scene.fog = new THREE.FogExp2(0xffffff, .0018);
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: THREE.HalfFloatType, samples: isTouchDevice ? 0 : 2 }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .32, .6, .85);
+bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(
+  'vec4 texel = texture2D( tDiffuse, vUv );',
+  'vec4 texel = texture2D( tDiffuse, vUv ); texel.rgb = clamp(texel.rgb, 0.0, 30.0); if (any(isnan(texel.rgb))) texel.rgb = vec3(0.0);');
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// névoa que esquenta na direção do sol (luz atravessando a neblina da manhã)
+const fogU = { uSunDir: { value: new THREE.Vector3(1, 0, 0) }, uSunFog: { value: new THREE.Color() }, uTime: { value: 0 }, uSunCol: { value: new THREE.Color(1, .8, .6) } };
+function sunFog(mat, extra, key) {
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, fogU);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <fog_pars_vertex>', '#include <fog_pars_vertex>\nvarying vec3 vFogWorld;\nuniform float uTime;')
+      .replace('#include <fog_vertex>', `#include <fog_vertex>
+        vec4 fwp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          fwp = instanceMatrix * fwp;
+        #endif
+        vFogWorld = (modelMatrix * fwp).xyz;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\nvarying vec3 vFogWorld;\nuniform vec3 uSunDir;\nuniform vec3 uSunFog;')
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+        float ff = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+        vec3 vd = normalize(vFogWorld - cameraPosition);
+        float sa = pow(max(dot(vd, uSunDir), 0.0), 4.0);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, uSunFog, sa), ff);
+      #endif`);
+    if (extra) extra(sh);
+  };
+  mat.customProgramCacheKey = () => key || (extra ? 'sunfog-extra' : 'sunfog');
+  return mat;
+}
+
+// ---------------------------------------------------------------- shaders de planta
+// ruído de valor em GLSL, compartilhado
+const GLSL_NOISE = `
+  vec3 invRS(mat3 M, vec3 v){ return vec3(dot(M[0], v) / dot(M[0], M[0]), dot(M[1], v) / dot(M[1], M[1]), dot(M[2], v) / dot(M[2], M[2])); }
+  float pHash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  float pNoise(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
+    return mix(mix(pHash(i), pHash(i + vec2(1, 0)), u.x), mix(pHash(i + vec2(0, 1)), pHash(i + vec2(1)), u.x), u.y); }
+`;
+// capim: campo denso que se repete em volta da câmera; altura do chão, densidade e secura vêm de uma textura assada;
+// curvatura em arco circular enraizada, frentes de rajada, tremor na ponta, variação macro e luz atravessando a folha
+const grassU = { uGrassTex: { value: null }, uCamP: { value: new THREE.Vector3() }, uGrassR: { value: isTouchDevice ? 26 : 38 }, uGrassExt: { value: 520 } };
+const GRASS_SHADER = (sh) => {
+  Object.assign(sh.uniforms, grassU);
+  sh.vertexShader = sh.vertexShader
+    .replace('void main() {', `${GLSL_NOISE}\nuniform sampler2D uGrassTex; uniform vec3 uCamP; uniform float uGrassR; uniform float uGrassExt;\nvarying float vAlong; varying float vMacro; varying float vDry;\nvoid main() {`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 T = instanceMatrix[3].xyz;
+      mat3 M3 = mat3(instanceMatrix);
+      vec2 W = uCamP.xz + mod(T.xz - uCamP.xz + uGrassR, 2.0 * uGrassR) - uGrassR;
+      vec2 guv = (W + uGrassExt) / (2.0 * uGrassExt);
+      vec4 gd = texture2D(uGrassTex, guv);
+      float rnd = pHash(T.xz * 1.37 + 3.1);
+      float distC = length(W - uCamP.xz);
+      float keep = step(rnd, gd.g) * (1.0 - smoothstep(uGrassR * .7, uGrassR, distC));
+      if (guv.x < 0. || guv.x > 1. || guv.y < 0. || guv.y > 1.) keep = 0.;
+      float hs = keep * mix(.8, 1.2, pNoise(W * .07)) * mix(1., .6, gd.b);
+      vec3 local = position * vec3(1., hs, 1.);
+      float sy = length(instanceMatrix[1].xyz) * hs;
+      float along = clamp(position.y, 0.0, 1.0);
+      vec2 wd = vec2(.894, .447);
+      float jit = (pNoise(W * .03 + 11.7) * 2. - 1.) * 1.45;
+      float gp = dot(W, wd) * .09 - uTime * 1.2 + jit;
+      float gust = pow(sin(gp) * .5 + .5, 1.6);
+      float chop = sin(dot(W, wd) * .25 - uTime * 2.6 + W.x * .7) * .5 + .5;
+      float phi = clamp(.5 * (.25 + gust * .85 + chop * .18), 0., 1.2);
+      float sh0 = pow(along, 1.5);
+      float aa = phi * sh0;
+      float R = sy / max(phi, .001);
+      float arc = R * (1. - cos(aa));
+      float drop = R * sin(aa) - sh0 * sy;
+      float fl = sin(uTime * 10. + W.y * 3. + W.x) * .02 * smoothstep(.55, 1., along);
+      vec3 wo = vec3(wd.x * arc - wd.y * fl, drop, wd.y * arc + wd.x * fl);
+      vec3 target = vec3(W.x, gd.r - .06, W.y) + wo;
+      transformed = keep > 0. ? local + invRS(M3, target - T) : vec3(0.);
+      vAlong = along;
+      vDry = gd.b;
+      vMacro = mix(.82, 1.14, pNoise(W * .045 + vec2(137., 91.))) * mix(.9, 1.1, pNoise(W * .6));`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('void main() {', 'varying float vAlong; varying float vMacro; varying float vDry; uniform vec3 uSunCol;\nvoid main() {')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.2, .55), vDry * .3 * smoothstep(.2, 1., vAlong));
+      diffuseColor.rgb *= vMacro;`)
+    .replace('#include <opaque_fragment>', `
+      vec3 Vd = normalize(cameraPosition - vFogWorld);
+      float back = pow(max(dot(Vd, -uSunDir), 0.), 3.) * pow(vAlong, 1.5);
+      outgoingLight += diffuseColor.rgb * uSunCol * back * .6;
+      outgoingLight *= mix(.55, 1., smoothstep(0., .35, vAlong));   // oclusão na base do tufo
+      #include <opaque_fragment>`);
+};
+// chão: detalhe procedural em várias escalas (manchas de terra no prado, estratos na rocha)
+const TERRAIN_SHADER = (sh) => {
+  sh.fragmentShader = sh.fragmentShader
+    .replace('void main() {', `${GLSL_NOISE}\nvoid main() {`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 wp = vFogWorld.xz;
+      float n1 = pNoise(wp * .35), n2 = pNoise(wp * 1.9), n3 = pNoise(wp * .05), n4 = pNoise(wp * .012);
+      diffuseColor.rgb *= mix(.8, 1.12, n1 * .55 + n2 * .45) * mix(.88, 1.1, n3);
+      float dirt = smoothstep(.62, .78, pNoise(wp * .09 + 40.)) * (1. - smoothstep(20., 60., vFogWorld.y));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.28, .22, .14) * mix(.8, 1.2, n2), dirt * .55);
+      float mdist = length(vec2(vFogWorld.x * .82, vFogWorld.z));
+      float meadowM = 1. - smoothstep(230., 300., mdist);
+      float camD = distance(vFogWorld.xz, cameraPosition.xz);
+      float pt = smoothstep(.34, .7, pNoise(wp * .024 + vec2(9., -4.)) * .62 + pNoise(wp * .071 + 3.) * .38);
+      vec2 cellF = floor(wp * 2.2);
+      float pick = pHash(cellF + 17.);
+      vec3 fc = pick < .34 ? vec3(1., .96, .9) : pick < .54 ? vec3(1., .78, .1) : pick < .72 ? vec3(1., .42, .68) : pick < .86 ? vec3(.55, .42, .95) : vec3(1., .52, .16);
+      float spk = step(.55, pHash(cellF)) * smoothstep(18., 45., camD) * (1. - smoothstep(110., 160., camD));
+      vec3 avgF = vec3(.95, .72, .62);
+      diffuseColor.rgb = mix(diffuseColor.rgb, fc * .9, spk * pt * meadowM * .8);
+      diffuseColor.rgb = mix(diffuseColor.rgb, avgF * .75, pt * meadowM * .32 * smoothstep(90., 180., camD));
+      float rockH = smoothstep(25., 90., vFogWorld.y);
+      float strata = sin(vFogWorld.y * .8 + n3 * 9. + n4 * 14.) * .5 + .5;
+      diffuseColor.rgb *= mix(1., mix(.9, 1.06, strata) * mix(.82, 1.12, n2), rockH);`);
+};
+// flores: só as pétalas recebem a cor da instância; vento de duas frequências enraizado no caule;
+// pétalas translúcidas contra o sol; a versão distante some dentro do raio da versão detalhada
+const FLOWER_SHADER = (mode) => (sh) => {
+  const far = mode === 'far', wrap = mode === 'wrap';
+  Object.assign(sh.uniforms, flowerU, grassU);
+  sh.vertexShader = sh.vertexShader
+    .replace('void main() {', `${GLSL_NOISE}\nattribute float aBend; attribute float aTint; varying float vTint; uniform vec2 uNearC; uniform float uNearR;
+      uniform sampler2D uGrassTex; uniform vec3 uCamP; uniform float uGrassExt; uniform float uWrapR;\nvoid main() {`)
+    .replace('#include <color_vertex>', `vColor = vec3(1.0); vColor *= color; vColor *= mix(vec3(1.0), instanceColor.xyz, aTint);`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${wrap ? `
+      vec3 T = instanceMatrix[3].xyz; mat3 M3 = mat3(instanceMatrix);
+      vec2 Wx = uCamP.xz + mod(T.xz - uCamP.xz + uWrapR, 2.0 * uWrapR) - uWrapR;
+      vec2 guv = (Wx + uGrassExt) / (2.0 * uGrassExt);
+      vec4 gd = texture2D(uGrassTex, guv);
+      float broad = pNoise(Wx * .024 + vec2(9., -4.)) * .62 + pNoise(Wx * .071 + 3.) * .38;
+      float patchD = mix(.06, 1., smoothstep(.34, .7, broad));
+      float meadow = smoothstep(.45, .62, gd.g);
+      float keep = step(pHash(T.xz * 2.17 + 5.3), patchD * meadow) * (1. - smoothstep(uWrapR * .8, uWrapR, length(Wx - uCamP.xz)));
+      if (guv.x < 0. || guv.x > 1. || guv.y < 0. || guv.y > 1.) keep = 0.;
+      vec3 ip = vec3(Wx.x, gd.r - .03, Wx.y);
+      transformed = keep > 0. ? transformed + invRS(M3, ip - T) : vec3(0.);` : `
+      vec3 ip = instanceMatrix[3].xyz; float keep = 1.;`}
+      float ph = dot(ip.xz, vec2(.37, .21));
+      float gust = pow(sin(dot(ip.xz, vec2(.08, .04)) - uTime * 1.2) * .5 + .5, 1.6);
+      float sway = (sin(1.1 * uTime + ph) + .32 * sin(.63 * uTime + .4 * ph)) * .45 + gust * .8;
+      vec3 w = vec3(.894, 0., .447) * sway * .085 * aBend + vec3(-.447, 0., .894) * sin(uTime * 2.3 + ph * 3.) * .015 * aBend;
+      transformed += invRS(mat3(instanceMatrix), w * keep);
+      vTint = aTint;
+      ${far ? 'float cd = distance(ip.xz, cameraPosition.xz); if (distance(ip.xz, uNearC) < uNearR || cd > 200.) transformed = vec3(0.);' : ''}`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('void main() {', 'varying float vTint; uniform vec3 uSunCol;\nvoid main() {')
+    .replace('#include <opaque_fragment>', `
+      vec3 Vd = normalize(cameraPosition - vFogWorld);
+      float tr = pow(max(dot(Vd, -uSunDir), 0.), 2.5);
+      outgoingLight += vColor.rgb * uSunCol * (tr * .7 + .06) * vTint;
+      #include <opaque_fragment>`);
+};
+const flowerU = { uNearC: { value: new THREE.Vector2(1e6, 1e6) }, uNearR: { value: isTouchDevice ? 16 : 26 }, uWrapR: { value: isTouchDevice ? 18 : 28 } };
+
+// ---------------------------------------------------------------- céu
+const sky = new Sky();
+sky.scale.setScalar(9000);
+scene.add(sky);
+const skyU = sky.material.uniforms;
+const skyEnvScene = new THREE.Scene();
+const skyEnv = new Sky(); skyEnv.material = sky.material; skyEnv.scale.setScalar(9000);
+skyEnvScene.add(skyEnv);
+const pmrem = new THREE.PMREMGenerator(renderer);
+let envRT = null;
+function refreshEnv() {
+  const next = pmrem.fromScene(skyEnvScene, 0, 1, 20000);
+  scene.environment = next.texture;
+  if (envRT) envRT.dispose();
+  envRT = next;
+}
+
+// nuvens: domo com ruído fractal projetado no plano do céu, iluminadas pelo sol (borda prateada do lado do sol)
+const cloudU = { uSunDir: fogU.uSunDir, uTime: fogU.uTime, uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() } };
+const clouds = new THREE.Mesh(new THREE.SphereGeometry(4000, 48, 24), new THREE.ShaderMaterial({
+  uniforms: cloudU, side: THREE.BackSide, depthWrite: false, transparent: true, fog: false,
+  vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `${GLSL_NOISE}
+    uniform vec3 uSunDir; uniform float uTime; uniform vec3 uLit; uniform vec3 uShade; varying vec3 vDir;
+    float cf(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 6; i++){ s += a * pNoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
+    void main(){
+      vec3 d = normalize(vDir);
+      if (d.y < .01) discard;
+      vec2 uv = d.xz / (d.y + .1) * 1.6 + vec2(uTime * .006, uTime * .002);
+      float c = cf(uv * 1.2);
+      float cov = smoothstep(.48, .72, c);
+      float thick = smoothstep(.5, .9, c);
+      float toward = pow(max(dot(d, uSunDir), 0.), 6.);
+      float edge = cov * (1. - thick);
+      vec3 col = mix(uLit, uShade, thick * .75) + uLit * (edge * 1.6 + toward * .8);
+      float a = cov * smoothstep(.01, .12, d.y) * .92;
+      gl_FragColor = vec4(col, a);
+    }`,
+}));
+scene.add(clouds);
+
+// ---------------------------------------------------------------- luzes
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 800 });
+sun.shadow.bias = -.0004;
+sun.shadow.normalBias = .05;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xb7cdf0, 0x56603a, 1);
+scene.add(hemi);
+
+// ---------------------------------------------------------------- terreno
+const TERR = 1700, SEG = isTouchDevice ? 240 : 340;
+const tGeo = new THREE.PlaneGeometry(TERR, TERR, SEG, SEG).rotateX(-Math.PI / 2);
+{
+  const p = tGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
+  tGeo.computeVertexNormals();
+  const n = tGeo.attributes.normal, col = new Float32Array(p.count * 3);
+  const C = (h) => new THREE.Color(h);
+  const lush = C('#3d6b23'), lush2 = C('#5f8a30'), floor = C('#2f4a22'), floor2 = C('#4a5228'), rock = C('#857f7c'), rockDark = C('#56524f'), snow = C('#f5f2f6'), mud = C('#5a4a32');
+  const c = new THREE.Color(), t2 = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), md = meadowDist(x, z), sl = 1 - n.getY(i);
+    const n1 = fbm(x * .02, z * .02, 3), n2 = fbm(x * .008 + 40, z * .008, 3);
+    c.copy(lush).lerp(lush2, smooth(.3, .75, n1));
+    t2.copy(floor).lerp(floor2, smooth(.3, .7, n2));
+    c.lerp(t2, smooth(200, 330, md));
+    c.lerp(mud, 1 - smooth(WATER + .2, WATER + 1.8, y));
+    t2.copy(rock).lerp(rockDark, smooth(.4, .7, n2));
+    c.lerp(t2, Math.min(1, smooth(.2, .42, sl) + smooth(170, 230, y) * .5 + smooth(CLIFF_Z, CLIFF_Z + 2, z)));
+    c.lerp(snow, smooth(150, 200, y + n1 * 50) * (1 - smooth(.35, .7, sl)));
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  tGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+}
+const terrain = new THREE.Mesh(tGeo, sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, envMapIntensity: .4 }), TERRAIN_SHADER, 'terrain'));
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+// ---------------------------------------------------------------- água (riacho e lago)
+function waterNormals(size = 128) {
+  const data = new Uint8Array(size * size * 4), waves = [];
+  for (let i = 0; i < 14; i++) waves.push([Math.round((rng() - .5) * 12), Math.round((rng() - .5) * 12), rng() * 6.28, .3 + rng()]);
+  const hf = (u, v) => waves.reduce((s, [kx, kz, ph, a]) => s + a * Math.sin(6.2832 * (kx * u + kz * v) + ph), 0);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size, v = y / size, e = 1 / size;
+    const dx = (hf(u + e, v) - hf(u - e, v)) * .5, dz = (hf(u, v + e) - hf(u, v - e)) * .5;
+    const l = Math.hypot(dx, dz, 1), k = (y * size + x) * 4;
+    data[k] = (-dx / l * .5 + .5) * 255; data[k + 1] = (-dz / l * .5 + .5) * 255; data[k + 2] = (1 / l * .5 + .5) * 255; data[k + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(70, 70); tex.needsUpdate = true; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  return tex;
+}
+const wTex = waterNormals();
+const water = new THREE.Mesh(new THREE.CircleGeometry(440, 96).rotateX(-Math.PI / 2),
+  sunFog(new THREE.MeshStandardMaterial({ color: 0x1d4a52, roughness: .05, metalness: .2, normalMap: wTex, normalScale: new THREE.Vector2(.4, .4), transparent: true, opacity: .88, envMapIntensity: 1.3 })));
+water.position.y = WATER;
+scene.add(water);
+
+// ---------------------------------------------------------------- colisão
+const grid = new Map(), CELL = 8;
+function addCollider(x, z, r) { const k = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push([x, z, r]); }
+function collide(pos) {
+  const cx = Math.floor(pos.x / CELL), cz = Math.floor(pos.z / CELL);
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+    const list = grid.get(`${cx + i},${cz + j}`); if (!list) continue;
+    for (const [x, z, r] of list) {
+      const dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz), m = r + .35;
+      if (d < m && d > 1e-4) { pos.x = x + dx / d * m; pos.z = z + dz / d * m; }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Relicário: arcos de cobre em volta de um cristal
+const goldMat = sunFog(new THREE.MeshStandardMaterial({ color: 0xc9953f, metalness: 1, roughness: .26, envMapIntensity: 1.6 }));
+const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.6, 0).scale(1, 1.8, 1), new THREE.MeshStandardMaterial({ color: 0x5fe6d8, emissive: 0x1f9e93, emissiveIntensity: 1.4, roughness: .15, metalness: .2, flatShading: true }));
+{
+  const CH = height(0, 0);
+  const stone = sunFog(new THREE.MeshStandardMaterial({ color: 0xbfb3a4, roughness: .85, envMapIntensity: .5 }));
+  for (const [r, h, y] of [[6, .5, .1], [4.6, .5, .55], [3.2, .5, 1]]) {
+    const step = new THREE.Mesh(new THREE.CylinderGeometry(r, r + .25, h, 12), stone);
+    step.position.y = CH + y; step.castShadow = step.receiveShadow = true; scene.add(step);
+  }
+  const arcs = [];
+  for (let i = 0; i < 6; i++) arcs.push(new THREE.TorusGeometry(5.2, .26, 8, 40, Math.PI * .72).translate(0, 0, 0).rotateY((i / 6) * Math.PI * 2));
+  const ribs = new THREE.Mesh(mergeGeometries(arcs), goldMat); ribs.position.y = CH + .4; ribs.castShadow = true; scene.add(ribs);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(3.4, .12, 8, 48).rotateX(Math.PI / 2), goldMat); halo.position.y = CH + 6.6; scene.add(halo);
+  crystal.position.y = CH + 5.4; scene.add(crystal);
+  addCollider(0, 0, 6);
+
+  // suprimentos espalhados ao redor
+  const box = new THREE.BoxGeometry(1, 1, 1), bag = new THREE.IcosahedronGeometry(.6, 1);
+  const supMat = sunFog(new THREE.MeshStandardMaterial({ roughness: .8, envMapIntensity: .5 }));
+  const N = 40, boxes = new THREE.InstancedMesh(box, supMat, N), bags = new THREE.InstancedMesh(bag, supMat, N);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), cols = ['#a08a5c', '#c9a46a', '#d9773a', '#6f7f52', '#b5b0a2', '#e0c48c'];
+  for (let i = 0; i < N; i++) {
+    for (const [mesh, s] of [[boxes, .35 + rng() * .45], [bags, .55 + rng() * .4]]) {
+      const a = rng() * 6.28, r = 12 + Math.pow(rng(), 1.6) * 16, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      q.setFromEuler(e.set(0, rng() * 6.28, 0));
+      m.compose(new THREE.Vector3(x, height(x, z) + s * .4, z), q, new THREE.Vector3(s * (1 + rng()), s, s * (.8 + rng() * .6)));
+      mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.set(cols[Math.floor(rng() * cols.length)]));
+    }
+  }
+  boxes.castShadow = bags.castShadow = boxes.receiveShadow = bags.receiveShadow = true;
+  scene.add(boxes, bags);
+}
+
+// ---------------------------------------------------------------- plataformas dos tributos
+const plates = [];
+{
+  const g = new THREE.CylinderGeometry(1, 1.15, .4, 28);
+  const mesh = new THREE.InstancedMesh(g, sunFog(new THREE.MeshStandardMaterial({ color: 0xb9bcc2, metalness: .9, roughness: .3, envMapIntensity: 1.2 })), PLATES);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < PLATES; i++) {
+    const a = (i / PLATES) * Math.PI * 2, x = Math.cos(a) * PLATE_R, z = Math.sin(a) * PLATE_R, y = height(x, z) + .1;
+    m.makeTranslation(x, y, z); mesh.setMatrixAt(i, m);
+    plates.push({ x, z, y: y + .2, color: Object.values(PAL)[i % 9] });
+  }
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// ---------------------------------------------------------------- árvores
+function colorize(geo, hex) {
+  const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return geo.index ? geo.toNonIndexed() : geo;
+}
+const pineGeo = mergeGeometries([
+  colorize(new THREE.CylinderGeometry(.18, .32, 3.2, 6).translate(0, 1.6, 0), '#4a3426'),
+  colorize(new THREE.ConeGeometry(2.4, 4.2, 8).translate(0, 4.4, 0), '#23482a'),
+  colorize(new THREE.ConeGeometry(1.9, 3.6, 8).translate(0, 6.4, 0), '#2b5531'),
+  colorize(new THREE.ConeGeometry(1.25, 3.0, 8).translate(0, 8.3, 0), '#356338'),
+]);
+const leafGeo = mergeGeometries([
+  colorize(new THREE.CylinderGeometry(.24, .4, 3.6, 6).translate(0, 1.8, 0), '#5a4636'),
+  colorize(new THREE.IcosahedronGeometry(2.6, 1).translate(0, 5.2, 0), '#4c7a2c'),
+  colorize(new THREE.IcosahedronGeometry(1.9, 1).translate(1.2, 6.6, .5), '#5f8c34'),
+  colorize(new THREE.IcosahedronGeometry(1.6, 1).translate(-1, 6.2, -.8), '#447027'),
+]);
+const blossomGeo = mergeGeometries([
+  colorize(new THREE.CylinderGeometry(.2, .36, 3, 6).translate(0, 1.5, 0), '#6a4a3e'),
+  colorize(new THREE.IcosahedronGeometry(2.3, 1).translate(0, 4.4, 0), '#ffffff'),
+  colorize(new THREE.IcosahedronGeometry(1.7, 1).translate(1.4, 5.3, .4), '#fff2f6'),
+  colorize(new THREE.IcosahedronGeometry(1.5, 1).translate(-1.2, 5, -.7), '#ffe6ef'),
+  colorize(new THREE.IcosahedronGeometry(1.2, 1).translate(.2, 6.2, -.9), '#ffffff'),
+]);
+const treeMat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9, envMapIntensity: .45 }));
+const pines = [], leaves = [], blossoms = [];
+for (let t = 0; t < 140000 * Q && pines.length < 5600 * Q; t++) {
+  const x = (rng() - .5) * 1440, z = (rng() - .5) * 1440, d = Math.hypot(x, z);
+  if (d > 705 || z > CLIFF_Z - 6) continue;
+  const md = meadowDist(x, z);
+  const dens = smooth(180, 290, md) * (.3 + .7 * smooth(80, -260, x)) * (1 - .6 * smooth(330, 430, z));
+  if (rng() > dens) continue;
+  const h = height(x, z);
+  if (h < WATER + 1.3 || h > 200) continue;
+  const f = fbm(x * .01 + 3, z * .01 - 3, 3);
+  if (rng() > .15 + .85 * smooth(.36, .6, f) * (1 - smooth(140, 200, h))) continue;
+  if (slopeAt(x, z) > .45) continue;
+  const s = .75 + rng() * .9;
+  if (rng() < .3 * (1 - smooth(10, 90, h))) leaves.push([x, z, s * 1.05]); else pines.push([x, z, s]);
+}
+for (let t = 0; t < 6000 && blossoms.length < 46; t++) {
+  const x = (rng() - .5) * 560, z = (rng() - .5) * 560, md = meadowDist(x, z), d = Math.hypot(x, z);
+  if (md > 250 || d < 60 || Math.abs(x - streamX(z)) < 10 || height(x, z) < WATER + 1) continue;
+  if (blossoms.some(([bx, bz]) => Math.hypot(bx - x, bz - z) < 22)) continue;
+  blossoms.push([x, z, .9 + rng() * .6]);
+}
+function buildInstanced(geo, list, tintFn, trunkR) {
+  const mesh = new THREE.InstancedMesh(geo, treeMat, list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  list.forEach(([x, z, s], i) => {
+    q.setFromEuler(e.set((rng() - .5) * .08, rng() * 6.28, (rng() - .5) * .08));
+    m.compose(new THREE.Vector3(x, height(x, z) - .2, z), q, new THREE.Vector3(s, s * (.85 + rng() * .4), s));
+    mesh.setMatrixAt(i, m);
+    tintFn(c); mesh.setColorAt(i, c);
+    addCollider(x, z, trunkR * s);
+  });
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+buildInstanced(pineGeo, pines, (c) => c.setHSL(.3 + rng() * .06, .25 + rng() * .2, .75 + rng() * .25), .3);
+buildInstanced(leafGeo, leaves, (c) => c.setHSL(.18 + rng() * .1, .35 + rng() * .3, .72 + rng() * .28), .38);
+const blossomTints = [PAL.blush, '#ffd6e6', '#ffffff', PAL.lilac, '#ffb3cf'];
+buildInstanced(blossomGeo, blossoms, (c) => c.set(blossomTints[Math.floor(rng() * blossomTints.length)]), .34);
+
+// ---------------------------------------------------------------- ruínas: círculos de colunas para se esconder
+{
+  const sites = [[-150, -70], [70, -165], [-60, -190], [205, 95], [-215, 85], [40, 210]];
+  const geo = new THREE.CylinderGeometry(.75, .9, 1, 9).translate(0, .5, 0);
+  const mesh = new THREE.InstancedMesh(geo, sunFog(new THREE.MeshStandardMaterial({ color: 0xc4b8a6, roughness: .9, flatShading: true, envMapIntensity: .45 })), sites.length * 9);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  let k = 0;
+  for (const [sx, sz] of sites) for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * 6.283, x = sx + Math.cos(a) * 8, z = sz + Math.sin(a) * 8, h = rng() < .25 ? .8 + rng() : 3 + rng() * 3;
+    q.setFromEuler(e.set((rng() - .5) * .12, rng() * 6, (rng() - .5) * .12));
+    m.compose(new THREE.Vector3(x, height(x, z) - .2, z), q, new THREE.Vector3(1, h, 1));
+    mesh.setMatrixAt(k++, m); addCollider(x, z, .85);
+  }
+  mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+}
+
+// ---------------------------------------------------------------- pedras
+{
+  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = .75 + .5 * fbm(v.x * 1.7 + 5, v.z * 1.7 + v.y * 2.3, 2); v.multiplyScalar(k); v.y *= .7; p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals();
+  const rocks = [];
+  for (let t = 0; t < 5000 && rocks.length < 300; t++) {
+    const x = (rng() - .5) * 1380, z = (rng() - .5) * 1380, d = Math.hypot(x, z);
+    if (d > 690 || z > CLIFF_Z - 3 || (meadowDist(x, z) < 200 && rng() < .8) || d < 40) continue;
+    if (height(x, z) < WATER - 1) continue;
+    rocks.push([x, z, .6 + Math.pow(rng(), 2.5) * 4.5]);
+  }
+  // pedras na beira do penhasco
+  for (let i = 0; i < 40; i++) { const x = (rng() - .5) * 900; rocks.push([x, CLIFF_Z - 4 - rng() * 14, .8 + rng() * 2.5]); }
+  const mesh = new THREE.InstancedMesh(g, sunFog(new THREE.MeshStandardMaterial({ color: 0x86807a, roughness: .92, flatShading: true, envMapIntensity: .45 })), rocks.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  rocks.forEach(([x, z, s], i) => {
+    q.setFromEuler(e.set(rng() * .4, rng() * 6.28, rng() * .4));
+    m.compose(new THREE.Vector3(x, height(x, z) - s * .25, z), q, new THREE.Vector3(s * (1 + rng() * .6), s, s * (1 + rng() * .4)));
+    mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setHSL(.08, .06 + rng() * .1, .6 + rng() * .3));
+    if (s > 1.2) addCollider(x, z, s * .85);
+  });
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// ---------------------------------------------------------------- capim (tufos com vento)
+// tufo de lâminas afiladas com curvatura (receita do capim da skill, adaptada para instâncias)
+function grassTuftGeo(blades = 4, seg = 4) {
+  const pos = [], nrm = [], col = [], idx = [];
+  const root = new THREE.Color('#2f5c1b'), mid = new THREE.Color('#5fa035'), tip = new THREE.Color('#a6d86a'), dry = new THREE.Color('#c8cf7a');
+  const c = new THREE.Color();
+  for (let k = 0; k < blades; k++) {
+    const yaw = k / blades * Math.PI * 2 + rng() * .8, cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const w = .015 + rng() * .011, lean = .08 + rng() * .2, hk = .7 + rng() * .3, ox = (rng() - .5) * .18, oz = (rng() - .5) * .18;
+    const isDry = rng() < .18, base = pos.length / 3;
+    const n = new THREE.Vector3(sy * .35, 1, cy * .35).normalize();
+    for (let s = 0; s <= seg; s++) {
+      const t = s / seg, taper = Math.pow(1 - t, 1.25), hw = w * (.12 + .88 * taper), z = Math.pow(t, 1.8) * lean, y = t * hk;
+      if (t < .5) c.lerpColors(root, mid, t * 2); else c.lerpColors(mid, isDry ? dry : tip, (t - .5) * 2);
+      for (const side of [-1, 1]) {
+        const lx = side * hw;
+        pos.push(ox + lx * cy - z * sy, y, oz + lx * sy + z * cy);
+        nrm.push(n.x, n.y, n.z); col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let s = 0; s < seg; s++) { const r = base + s * 2; idx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+// textura assada: R = altura do chão, G = densidade do capim, B = secura
+{
+  const RES = isTouchDevice ? 384 : 512, EXT = grassU.uGrassExt.value;
+  const hgt = new Float32Array(RES * RES), data = new Uint16Array(RES * RES * 4), cell = 2 * EXT / RES;
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) hgt[j * RES + i] = height(-EXT + (i + .5) * cell, -EXT + (j + .5) * cell);
+  const H = (i, j) => hgt[Math.min(RES - 1, Math.max(0, j)) * RES + Math.min(RES - 1, Math.max(0, i))];
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    const x = -EXT + (i + .5) * cell, z = -EXT + (j + .5) * cell, h = H(i, j), k = (j * RES + i) * 4;
+    const sl = Math.hypot(H(i + 1, j) - H(i - 1, j), H(i, j + 1) - H(i, j - 1)) / (2 * cell);
+    const md = meadowDist(x, z);
+    let dens = 1 - smooth(230, 330, md) * (.7 - .35 * smooth(.35, .65, fbm(x * .02, z * .02, 2)));
+    dens *= 1 - smooth(.55, .9, sl);
+    if (h < WATER + .25 || z > CLIFF_Z - 1 || Math.hypot(x, z) < 12.5 || h > 170) dens = 0;
+    dens *= .55 + .45 * smooth(.3, .6, fbm(x * .05 + 7, z * .05, 2));
+    const dry = smooth(.55, .8, fbm(x * .015 + 31, z * .015 - 5, 3)) * .8 + smooth(150, 300, md) * .2;
+    data[k] = THREE.DataUtils.toHalfFloat(h); data[k + 1] = THREE.DataUtils.toHalfFloat(dens);
+    data[k + 2] = THREE.DataUtils.toHalfFloat(dry); data[k + 3] = THREE.DataUtils.toHalfFloat(1);
+  }
+  const tex = new THREE.DataTexture(data, RES, RES, THREE.RGBAFormat, THREE.HalfFloatType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  grassU.uGrassTex.value = tex;
+
+  const R = grassU.uGrassR.value, N = isTouchDevice ? 26000 : 68000;
+  const mesh = new THREE.InstancedMesh(grassTuftGeo(3, isTouchDevice ? 2 : 3), sunFog(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), GRASS_SHADER, 'grass'), N);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  for (let k = 0; k < N; k++) {
+    q.setFromEuler(e.set((rng() - .5) * .2, rng() * 6.28, (rng() - .5) * .2));
+    const hh = .26 + rng() * .3;
+    m.compose(v.set((rng() * 2 - 1) * R, 0, (rng() * 2 - 1) * R), q, sc.set(.9 + rng() * .5, hh, .9 + rng() * .5));
+    mesh.setMatrixAt(k, m);
+    mesh.setColorAt(k, c.setHSL(.26 + rng() * .05, .3 + rng() * .2, .9 + rng() * .1));
+  }
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// ---------------------------------------------------------------- flores silvestres
+// Espécies reais com pétalas curvas em grade (perfil de elevação, concha, torção e ruído por pétala),
+// caule curvo com a cabeça seguindo a tangente da ponta e virada para o sol nascente (heliotropismo),
+// vento enraizado no caule e dois níveis de detalhe que mantêm a identidade de cada espécie.
+class PlantBuilder {
+  constructor() { this.p = []; this.c = []; this.t = []; this.b = []; this.i = []; this.m = new THREE.Matrix4(); this._v = new THREE.Vector3(); }
+  vert(x, y, z, col, tint, bend) {
+    const v = this._v.set(x, y, z).applyMatrix4(this.m);
+    this.p.push(v.x, v.y, v.z); this.c.push(col.r, col.g, col.b); this.t.push(tint); this.b.push(bend);
+    return this.p.length / 3 - 1;
+  }
+  grid(nu, nv, fn, bend) {
+    const base = this.p.length / 3, row = nv + 1;
+    for (let a = 0; a <= nu; a++) for (let b = 0; b <= nv; b++) {
+      const [x, y, z, col, tint] = fn(a / nu, b / nv);
+      this.vert(x, y, z, col, tint, typeof bend === 'function' ? bend(a / nu) : bend);
+    }
+    for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) { const i0 = base + a * row + b; this.i.push(i0, i0 + row, i0 + 1, i0 + 1, i0 + row, i0 + row + 1); }
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('aTint', new THREE.Float32BufferAttribute(this.t, 1));
+    g.setAttribute('aBend', new THREE.Float32BufferAttribute(this.b, 1));
+    g.setIndex(this.i);
+    g.computeVertexNormals();
+    return g;
+  }
+}
+
+const HS = 2.5;   // cabeças um pouco maiores que o natural, para ler bem na altura dos olhos
+const SPECIES = {
+  daisy:     { H: .5,  n: 15, len: .036, wid: .0062, r0: .009, lift: -.007, arch: .006, cup: 0,    ridge: .0015, shapeP: .5,  var: .08, twist: .06, bend: .004, base: '#e9e2b8', center: 'dome', cc: '#f2b10f', cr: .011, ch: .008,
+               tints: ['#fffaf2', '#fffaf2', '#fff3dc'] },
+  cosmos:    { H: .72, n: 8,  len: .046, wid: .019, r0: .006, lift: .004, arch: .006, cup: .004, ridge: 0, shapeP: .35, var: .1, twist: .12, bend: .006, notch: true, base: '#ffe4ee', center: 'dome', cc: '#e3a515', cr: .008, ch: .004,
+               tints: ['#ff5fa2', '#ff86bd', '#fbf6ff', '#d63d8c', '#ffb0d0'] },
+  poppy:     { H: .6,  n: 4,  len: .048, wid: .03,  r0: .006, lift: .03,  arch: .004, cup: .012, ridge: 0, shapeP: .3,  var: .12, twist: .1, bend: .006, crinkle: .0025, blotch: true, base: '#ffffff', center: 'pod', cc: '#46552e', cr: .009, ch: .011,
+               tints: ['#ff7b22', '#ff9436', '#ffad4a'] },
+  buttercup: { H: .4,  n: 5,  len: .017, wid: .011, r0: .003, lift: .009, arch: .002, cup: .004, ridge: 0, shapeP: .3,  var: .06, twist: .05, bend: .002, base: '#fff6c8', center: 'dome', cc: '#c9a800', cr: .005, ch: .003,
+               tints: ['#ffd51f', '#ffc61a'] },
+  lupine:    { H: .82, raceme: true, tints: ['#8a63e6', '#6d78ff', '#c25ad4', '#ff8cc6', '#a27bff'] },
+};
+const POISON_TINTS = ['#e3241b', '#d41a2c', '#f0302a', '#ff3d5a'];
+
+function petalPoint(S, slot, n, along, across, vph, far, out) {
+  const phase = slot * 12.9898 + n * 4.1414 + vph;
+  const variation = Math.sin(phase) * S.var;
+  const bendN = Math.sin(phase * 1.731 + .8), twist = Math.sin(phase * .913 - .4) * S.twist;
+  const ang = slot / n * Math.PI * 2 + variation * .45 + twist * Math.pow(along, 1.35);
+  const ax = Math.cos(ang), az = Math.sin(ang), tx = -az, tz = ax;
+  let radius = S.r0 + along * S.len * (1 + variation * .5);
+  let shape = Math.pow(Math.sin(Math.PI * Math.min(1, along * .82 + .1)), S.shapeP);
+  if (far) shape = Math.max(shape, .75);
+  const hw = S.wid * shape;
+  let y = S.lift * Math.pow(along, 1.4) + S.arch * Math.sin(Math.PI * along) + bendN * S.bend * Math.pow(along, 1.7);
+  y += S.cup * across * across * along;                                   // bordas levantadas: concha
+  y += S.ridge * (1 - across * across) * Math.sin(Math.PI * along);       // quilha central
+  if (S.crinkle && !far) y += Math.sin(across * 7 + along * 11 + phase) * S.crinkle * along;   // papoula amassada
+  if (S.notch && !far) radius -= (1 - Math.abs(across)) * Math.pow(along, 6) * S.len * .14;   // dente na ponta do cosmos
+  const col = out.col;
+  let tint = 1;
+  if (S.blotch && along < .1) { col.set('#1a1311'); tint = 0; }
+  else col.set(S.base).lerp(WHITE, smooth(0, .5, along));
+  return [ax * radius + tx * across * hw, y, az * radius + tz * across * hw, col, tint];
+}
+const WHITE = new THREE.Color(1, 1, 1);
+
+function buildFlower(name, lod, seed) {
+  const S = SPECIES[name], near = lod !== 1, mid = lod === 2, r = mulberry32(seed), B = new PlantBuilder();
+  const c = new THREE.Color(), out = { col: new THREE.Color() };
+  const green = new THREE.Color('#4f7f2c'), greenDark = new THREE.Color('#2c4f1e'), leafGreen = new THREE.Color('#5b8f34');
+  const H = S.H * (.92 + r() * .16), lean = H * (.07 + r() * .07);
+  const stemPt = (a) => new THREE.Vector3(lean * Math.pow(a, 1.8), H * a, 0);       // inclina para +x (o sol)
+  const stemTan = (a) => new THREE.Vector3(lean * 1.8 * Math.pow(Math.max(a, 1e-3), .8), H, 0).normalize();
+
+  // caule: fitas cruzadas que afinam para cima
+  const seg = mid ? 3 : near ? 5 : 1, planes = near && !mid ? 2 : 1, sw = mid ? .0045 : near ? .0034 : .007;
+  for (let pl = 0; pl < planes; pl++) {
+    const ang = pl * Math.PI / 2 + .3, dx = Math.cos(ang), dz = Math.sin(ang);
+    B.m.identity();
+    B.grid(seg, 1, (a, b) => { const p = stemPt(a), w = sw * (1.1 - .5 * a) * (b * 2 - 1); return [p.x + dx * w, p.y, p.z + dz * w, c.lerpColors(greenDark, green, a), 0]; }, (a) => a * a);
+  }
+  // folhas
+  const leaf = (at, yaw, L, W, bend, droop) => {
+    B.m.makeRotationY(yaw).setPosition(at);
+    B.grid(near ? 3 : 1, 1, (u, v) => {
+      const hw = W * Math.sin(Math.PI * Math.min(1, u * .88 + .1)) * (v * 2 - 1);
+      return [u * L, u * L * .55 - u * u * L * droop, hw, c.lerpColors(greenDark, leafGreen, u), 0];
+    }, bend);
+  };
+  if (near && !mid && !S.raceme) {
+    leaf(stemPt(.18), r() * 6.28, .07 * (.8 + r() * .4), .009, .03, .9);
+    leaf(stemPt(.34), r() * 6.28, .055 * (.8 + r() * .4), .007, .11, .8);
+  }
+
+  if (S.raceme) {
+    // tremoço: cacho de florzinhas em espiral filotáxica (137,5°), menores para o topo, ponta em botão
+    const a0 = .5;
+    if (near) {
+      const N = mid ? 18 : 34;
+      for (let k = 0; k < N; k++) {
+        const t = k / (N - 1), a = a0 + (1 - a0) * t * .96, p = stemPt(a), phi = k * 2.39996;
+        const rr = .015 * (1 - t * .7) * HS, size = .013 * (1 - t * .6) * HS;
+        const dx = Math.cos(phi), dz = Math.sin(phi);
+        B.m.makeRotationY(-phi).setPosition(p.x + dx * rr, p.y, p.z + dz * rr);
+        const bi = k % 3 === 0 && t < .75;                                     // bicolor: estandarte claro
+        const banner = c.clone().set(bi ? '#f4efff' : '#ffffff').multiplyScalar(t > .82 ? .78 : 1);
+        B.grid(2, 1, (u, v) => { const ac = v * 2 - 1; return [u * size * .55, u * size * .9 + ac * ac * size * .25, ac * size * .5 * Math.sin(Math.PI * (u * .8 + .2)), banner, bi ? .35 : 1]; }, a * a);
+        B.grid(1, 1, (u, v) => { const ac = v * 2 - 1; return [u * size * .85, -u * size * .15, ac * size * .24 * (1 - u * .5), c.set('#ffffff').multiplyScalar(.9), 1]; }, a * a);
+      }
+      // folha palmada na base
+      const at = stemPt(.14);
+      for (let k = 0; k < 8; k++) leaf(at, k / 8 * 6.28 + r() * .2, .05 + r() * .015, .0065, .02, 1.1);
+    } else {
+      B.m.identity();
+      const base = B.p.length / 3, sides = 5;
+      for (let k = 0; k < sides; k++) { const an = k / sides * 6.28, p = stemPt(a0); B.vert(p.x + Math.cos(an) * .02 * HS, p.y, p.z + Math.sin(an) * .02 * HS, c.set('#ffffff'), 1, a0 * a0); }
+      const tp = stemPt(1); const apex = B.vert(tp.x, tp.y + .02, tp.z, c.set('#ffffff').multiplyScalar(.8), 1, 1);
+      for (let k = 0; k < sides; k++) B.i.push(base + k, base + (k + 1) % sides, apex);
+    }
+    return B.geometry();
+  }
+
+  // cabeça: segue a tangente do caule e inclina mais um pouco para o sol
+  const tip = stemPt(1), up = stemTan(1).add(new THREE.Vector3(.35, 0, 0)).normalize();
+  const qh = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+  qh.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28));
+  B.m.compose(tip, qh, new THREE.Vector3(HS, HS, HS));
+  const vph = r() * 10;
+  const n = near ? S.n : Math.min(S.n, 6);
+  for (let slot = 0; slot < n; slot++) B.grid(mid ? 3 : near ? 4 : 1, mid ? 1 : near ? 2 : 1, (u, v) => petalPoint(S, slot, n, u, v * 2 - 1, vph, !near, out), 1);
+
+  // miolo
+  const cc = new THREE.Color(S.cc), ccDark = cc.clone().multiplyScalar(.6), segs = mid ? 7 : near ? 10 : 6;
+  const top = B.vert(0, S.ch, 0, cc, 0, 1), ring = [], ring2 = [];
+  for (let k = 0; k < segs; k++) { const an = k / segs * 6.28; ring.push(B.vert(Math.cos(an) * S.cr * .6, S.ch * .8, Math.sin(an) * S.cr * .6, cc, 0, 1)); }
+  for (let k = 0; k < segs; k++) { const an = (k + .5) / segs * 6.28; ring2.push(B.vert(Math.cos(an) * S.cr, S.ch * .15, Math.sin(an) * S.cr, ccDark, 0, 1)); }
+  for (let k = 0; k < segs; k++) {
+    const k1 = (k + 1) % segs;
+    B.i.push(top, ring[k1], ring[k], ring[k], ring[k1], ring2[k]);
+  }
+  if (S.center === 'pod' && near && !mid) {
+    // estames escuros em volta da cápsula da papoula
+    const dark = new THREE.Color('#17110f');
+    for (let k = 0; k < 18; k++) {
+      const an = k / 18 * 6.28, w = .0014;
+      const a = B.vert(Math.cos(an - w * 40) * S.cr * 1.05, S.ch * .2, Math.sin(an - w * 40) * S.cr * 1.05, dark, 0, 1);
+      const b = B.vert(Math.cos(an + w * 40) * S.cr * 1.05, S.ch * .2, Math.sin(an + w * 40) * S.cr * 1.05, dark, 0, 1);
+      const t = B.vert(Math.cos(an) * S.cr * 1.9, S.ch * .75, Math.sin(an) * S.cr * 1.9, dark, 0, 1);
+      B.i.push(a, b, t);
+    }
+  }
+  return B.geometry();
+}
+
+const flowerNearMat = sunFog(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), FLOWER_SHADER('near'), 'flower-near');
+const flowerFarMat = sunFog(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), FLOWER_SHADER('far'), 'flower-far');
+const flowerWrapMat = sunFog(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), FLOWER_SHADER('wrap'), 'flower-wrap');
+const flowers = [];   // um grupo por espécie e variante: versão perto, versão longe e os registros das instâncias
+const NEAR_CELL = 10, cellKey = (gx, gz) => (gx + 2000) * 8192 + (gz + 2000);
+{
+  const VARIANTS = 2, names = Object.keys(SPECIES);
+  const lists = {};
+  for (const nm of names) for (let v = 0; v < VARIANTS; v++) lists[`${nm}${v}`] = [];
+  const add = (nm, x, z, tint, hMul = 1) => lists[`${nm}${Math.floor(rng() * VARIANTS)}`].push([x, z, tint, hMul]);
+  const pickTint = (nm) => { const t = SPECIES[nm].tints; return t[Math.floor(rng() * t.length)]; };
+  const pickSpecies = (x, z) => {
+    // presença vem da ecologia; a espécie é sorteada por flor, com um leve viés local (sem faixas)
+    const bias = fbm(x * .012 - 20, z * .012 + 11, 2);
+    const u = rng() * .85 + bias * .15;
+    return u < .3 ? 'daisy' : u < .5 ? 'buttercup' : u < .68 ? 'cosmos' : u < .84 ? 'lupine' : 'poppy';
+  };
+  const N = Math.floor(38000 * Q);
+  let placed = 0;
+  for (let t = 0; t < N * 8 && placed < N; t++) {
+    const x = (rng() - .5) * 640, z = (rng() - .5) * 600, md = meadowDist(x, z);
+    if (md > 300 || z > CLIFF_Z - 2 || Math.hypot(x, z) < 14) continue;
+    const broad = fbm(x * .024 + 9, z * .024 - 4, 3), detail = fbm(x * .071 + 3, z * .071 + 1, 2);
+    const patch = lerp(.1, .92, smooth(.31, .73, broad * .78 + detail * .22));
+    if (rng() > patch * (1 - smooth(220, 300, md))) continue;
+    if (height(x, z) < WATER + .4 || Math.abs(x - streamX(z)) < 3) continue;
+    const nm = pickSpecies(x, z);
+    add(nm, x, z, pickTint(nm));
+    placed++;
+  }
+  // cada plataforma marcada por um anel de flores da sua cor
+  for (const p of plates) for (let i = 0; i < 60; i++) {
+    const a = rng() * 6.28, r = 1.5 + rng() * 2.6;
+    add(i % 3 ? 'cosmos' : 'daisy', p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, i % 3 ? p.color : '#fffaf2', .85);
+  }
+  // seis braços em espiral saindo do Relicário
+  const arms = [PAL.yellow, PAL.violet, PAL.white, PAL.orange, PAL.blue, PAL.pink];
+  arms.forEach((col, k) => {
+    for (let i = 0; i < 420 * Q; i++) {
+      const r = 15 + rng() * 19, a = (k / 6) * 6.283 + r * .085 + (rng() - .5) * 1.9 / r * 3;
+      add(i % 4 ? 'cosmos' : 'daisy', Math.cos(a) * r, Math.sin(a) * r, col, .8);
+    }
+  });
+  // canteiros de papoulas vermelhas: o pólen venenoso
+  for (const p of poison) for (let i = 0; i < 650 * Q; i++) {
+    const a = rng() * 6.28, r = p.r * Math.sqrt(rng()) * 1.2;
+    add('poppy', p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, POISON_TINTS[Math.floor(rng() * POISON_TINTS.length)], 1.15);
+  }
+
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  let seed = 900;
+  for (const key of Object.keys(lists)) {
+    const list = lists[key]; if (!list.length) { seed += 2; continue; }
+    const nm = key.slice(0, -1);
+    const nearGeo = buildFlower(nm, 0, seed), farGeo = buildFlower(nm, 1, seed); seed += 2;
+    const count = list.length;
+    const F = { name: nm, mat: new Float32Array(count * 16), col: new Float32Array(count * 3), x: new Float32Array(count), z: new Float32Array(count), cells: new Map() };
+    F.far = new THREE.InstancedMesh(farGeo, flowerFarMat, count);
+    F.near = new THREE.InstancedMesh(nearGeo, flowerNearMat, count);
+    list.forEach(([x, z, tint, hm], i) => {
+      // cabeças voltadas para leste, onde o sol nasce, com dispersão natural
+      q.setFromEuler(e.set((rng() - .5) * .12, .42 + (rng() - .5) * 1.5, (rng() - .5) * .12));
+      const sc = (.8 + rng() * .45) * hm, hy = .85 + rng() * .35;
+      m.compose(v.set(x, height(x, z) - .02, z), q, s.set(sc, sc * hy, sc));
+      m.toArray(F.mat, i * 16);
+      c.set(tint).toArray(F.col, i * 3);
+      F.x[i] = x; F.z[i] = z;
+      F.far.setMatrixAt(i, m); F.far.setColorAt(i, c);
+      const k = cellKey(Math.floor(x / NEAR_CELL), Math.floor(z / NEAR_CELL));
+      if (!F.cells.has(k)) F.cells.set(k, []);
+      F.cells.get(k).push(i);
+    });
+    F.near.setColorAt(0, c);
+    F.near.count = 0;
+    F.near.frustumCulled = F.far.frustumCulled = false;
+    F.near.receiveShadow = F.far.receiveShadow = true;
+    scene.add(F.far, F.near);
+    flowers.push(F);
+  }
+}
+// tapete de flores em volta de quem corre: cada espécie com sua parte; presença decidida no shader pelos canteiros
+{
+  const R = flowerU.uWrapR.value, TOTAL = isTouchDevice ? 3500 : 11000;
+  const share = { daisy: .32, buttercup: .22, cosmos: .2, lupine: .12, poppy: .14 };
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  let seed = 4100;
+  for (const [nm, sh] of Object.entries(share)) {
+    for (let variant = 0; variant < 2; variant++) {
+      const N = Math.round(TOTAL * sh / 2);
+      const mesh = new THREE.InstancedMesh(buildFlower(nm, 2, seed++), flowerWrapMat, N);
+      const tints = SPECIES[nm].tints;
+      for (let i = 0; i < N; i++) {
+        q.setFromEuler(e.set((rng() - .5) * .12, .42 + (rng() - .5) * 1.5, (rng() - .5) * .12));
+        const sc = .8 + rng() * .45;
+        m.compose(v.set((rng() * 2 - 1) * R, 0, (rng() * 2 - 1) * R), q, s.set(sc, sc * (.85 + rng() * .35), sc));
+        mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.set(tints[Math.floor(rng() * tints.length)]));
+      }
+      mesh.frustumCulled = false; mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
+  }
+}
+// copia para a versão detalhada só as flores dentro do raio; a versão distante esconde essas mesmas no shader
+let nearCX = 1e6, nearCZ = 1e6;
+function rebuildNearFlowers(cx, cz) {
+  const R = flowerU.uNearR.value, R2 = R * R;
+  const gx0 = Math.floor((cx - R) / NEAR_CELL), gx1 = Math.floor((cx + R) / NEAR_CELL), gz0 = Math.floor((cz - R) / NEAR_CELL), gz1 = Math.floor((cz + R) / NEAR_CELL);
+  for (const F of flowers) {
+    const dm = F.near.instanceMatrix.array, dc = F.near.instanceColor.array;
+    let k = 0;
+    for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+      const list = F.cells.get(cellKey(gx, gz)); if (!list) continue;
+      for (const i of list) {
+        const dx = F.x[i] - cx, dz = F.z[i] - cz;
+        if (dx * dx + dz * dz >= R2) continue;
+        dm.set(F.mat.subarray(i * 16, i * 16 + 16), k * 16);
+        dc.set(F.col.subarray(i * 3, i * 3 + 3), k * 3);
+        k++;
+      }
+    }
+    F.near.count = k;
+    for (const attr of [F.near.instanceMatrix, F.near.instanceColor]) {
+      if (attr.clearUpdateRanges) { attr.clearUpdateRanges(); attr.addUpdateRange(0, Math.max(1, k) * attr.itemSize); }
+      attr.needsUpdate = true;
+    }
+  }
+  flowerU.uNearC.value.set(cx, cz);
+  nearCX = cx; nearCZ = cz;
+}
+
+// ---------------------------------------------------------------- névoa leve da manhã
+const mistTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const mists = [];
+const mistMat = new THREE.SpriteMaterial({ map: mistTex, color: 0xfff0ea, transparent: true, opacity: .3, depthWrite: false, fog: true });
+function addMist(x, z, w) {
+  const sp = new THREE.Sprite(mistMat);
+  sp.position.set(x, Math.max(height(x, z), WATER) + 2 + rng() * 4, z);
+  sp.scale.set(w, w * (.2 + rng() * .1), 1);
+  sp.userData = { x, ph: rng() * 6.28 };
+  scene.add(sp); mists.push(sp);
+}
+for (let i = 0; i < 26; i++) { const a = rng() * 6.28, r = 120 + rng() * 200; addMist(Math.cos(a) * r, Math.sin(a) * r, 60 + rng() * 60); }
+for (let i = 0; i < 14; i++) { const z = (rng() - .5) * 600; addMist(streamX(z), z, 50 + rng() * 40); }
+for (let i = 0; i < 12; i++) addMist((rng() - .5) * 900, CLIFF_Z + 20 + rng() * 60, 120 + rng() * 100);   // névoa subindo do abismo
+
+// banco de nuvens baixas abraçando os morros
+for (let i = 0; i < 44; i++) {
+  const a = (i / 44) * 6.283 + rng() * .1, r = 430 + rng() * 120;
+  addMist(Math.cos(a) * r, Math.min(Math.sin(a) * r, CLIFF_Z - 40), 150 + rng() * 110);
+  mists[mists.length - 1].position.y += 28 + rng() * 22;
+}
+
+// ---------------------------------------------------------------- pólen e poeira dourada
+const dust = (() => {
+  const N = 600, pos = new Float32Array(N * 3), seed = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pos[i * 3] = (rng() - .5) * 40; pos[i * 3 + 1] = (rng() - .5) * 40; pos[i * 3 + 2] = (rng() - .5) * 40; seed[i] = rng(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uCam: { value: new THREE.Vector3() }, uTime: fogU.uTime, uColor: { value: new THREE.Color(1.6, 1.15, .7) }, uOpacity: { value: .6 }, uPR: { value: PR } },
+    vertexShader: `uniform vec3 uCam; uniform float uTime; uniform float uPR; attribute float aSeed; varying float vA;
+      void main(){
+        vec3 p = position + vec3(sin(uTime*.2+aSeed*6.)*1.5, sin(uTime*.13+aSeed*9.)*.8 + uTime*.12*(aSeed-.3), cos(uTime*.17+aSeed*4.)*1.5);
+        vec3 w = uCam + mod(p - uCam + 20.0, 40.0) - 20.0;
+        vec4 mv = viewMatrix * vec4(w, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = min((1. + aSeed * 1.6) * uPR * (7.0 / max(-mv.z, .5)), 4. * uPR);
+        vA = smoothstep(20., 4., length(w - uCam));
+      }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vA;
+      void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(uColor, smoothstep(.5, 0., d) * vA * uOpacity); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const pts = new THREE.Points(g, mat); pts.frustumCulled = false; scene.add(pts);
+  return mat;
+})();
+const dustBase = new THREE.Color(1.6, 1.15, .7), dustPoison = new THREE.Color(2.2, .35, .9);
+
+// ---------------------------------------------------------------- borboletas
+const butterflies = (() => {
+  const N = Math.floor(220 * Q), per = 12;
+  const pos = new Float32Array(N * per * 3), off = new Float32Array(N * per * 3), seed = new Float32Array(N * per), col = new Float32Array(N * per * 3);
+  const wing = [[0, 0, .06], [0, 0, -.02], [.2, 0, .14], [0, 0, -.02], [.16, 0, -.12], [0, 0, -.1]]; // asa dianteira + traseira
+  const cols = [PAL.yellow, PAL.orange, PAL.blue, PAL.white, PAL.blush, PAL.violet].map(h => new THREE.Color(h));
+  for (let b = 0; b < N; b++) {
+    const ox = (rng() - .5) * 30, oy = rng(), oz = (rng() - .5) * 30, sd = rng(), cc = cols[Math.floor(rng() * cols.length)];
+    let k = b * per;
+    for (const side of [1, -1]) for (const [x, y, z] of wing) {
+      pos.set([x * side, y, z], k * 3); off.set([ox, oy, oz], k * 3); seed[k] = sd; col.set([cc.r, cc.g, cc.b], k * 3); k++;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aOff', new THREE.BufferAttribute(off, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  g.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uCam: { value: new THREE.Vector3() }, uGround: { value: 0 }, uTime: fogU.uTime, uShow: { value: 1 }, uLight: { value: 1 } },
+    vertexShader: `uniform vec3 uCam; uniform float uGround; uniform float uTime; uniform float uShow; attribute vec3 aOff; attribute float aSeed; attribute vec3 aCol; varying vec3 vCol;
+      void main(){
+        float s = aSeed * 40.0;
+        vec3 c = aOff + vec3(sin(uTime*.31+s)*3.0, 0.0, cos(uTime*.23+s*1.3)*3.0);
+        vec2 w = uCam.xz + mod(c.xz - uCam.xz + 15.0, 30.0) - 15.0;
+        float y = uGround + .5 + aOff.y * 1.4 + sin(uTime*1.7+s)*.25;
+        float yaw = atan(cos(uTime*.31+s)*.93, -sin(uTime*.23+s*1.3)*.69);
+        float f = sin(uTime*16.0 + s*7.0) * 1.1;
+        vec3 p = position;
+        p = vec3(p.x * cos(f), abs(p.x) * sin(f), p.z) * .45 * uShow;
+        float cy = cos(yaw), sy = sin(yaw);
+        p = vec3(p.x*cy + p.z*sy, p.y, -p.x*sy + p.z*cy);
+        vCol = aCol;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vec3(w.x, y, w.y) + p, 1.0);
+      }`,
+    fragmentShader: `uniform float uLight; varying vec3 vCol; void main(){ gl_FragColor = vec4(vCol * uLight, 1.0); }`,
+    side: THREE.DoubleSide,
+  });
+  return mat;   // borboletas desativadas: não ficavam convincentes
+})();
+
+// ---------------------------------------------------------------- pássaros coloridos
+const birds = [];
+{
+  const wing = new THREE.BufferGeometry();
+  wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.4, 0, 0, .4, 1.5, 0, .05, 0, 0, -.4, 1.5, 0, .05, .9, 0, -.5], 3));
+  wing.computeVertexNormals();
+  const body = new THREE.ConeGeometry(.18, 1.3, 5).rotateX(Math.PI / 2);
+  const flocks = [
+    { cx: -40, cz: 60, h: 22, rad: 90, colors: [PAL.pink, PAL.blush] },
+    { cx: 150, cz: -140, h: 34, rad: 120, colors: ['#3fd0c9', '#7ee8d8'] },
+    { cx: -160, cz: -60, h: 55, rad: 140, colors: [PAL.yellow, PAL.orange] },
+  ];
+  flocks.forEach((fl, fi) => {
+    const mats = fl.colors.map(c => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, emissive: new THREE.Color(c).multiplyScalar(.25) }));
+    for (let i = 0; i < 9; i++) {
+      const mt = mats[i % mats.length];
+      const b = new THREE.Group(), l = new THREE.Mesh(wing, mt), r = new THREE.Mesh(wing, mt), bd = new THREE.Mesh(body, mt);
+      r.scale.x = -1; b.add(l, r, bd); b.scale.setScalar(.9 + rng() * .5);
+      b.userData = { l, r, cx: fl.cx, cz: fl.cz, rad: fl.rad + (rng() - .5) * 30, h: fl.h + rng() * 10, sp: (.07 + rng() * .02) * (fi % 2 ? -1 : 1), ph: i * .12 + fi, fl: 8 + rng() * 3 };
+      scene.add(b); birds.push(b);
+    }
+  });
+}
+
+// ---------------------------------------------------------------- campo de força (borda e penhasco)
+const fieldU = { uP: { value: new THREE.Vector3() }, uTime: fogU.uTime, uHit: { value: 0 } };
+function fieldMat(sx, sy) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...fieldU, uScale: { value: new THREE.Vector2(sx, sy) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform vec3 uP; uniform float uTime; uniform float uHit; uniform vec2 uScale; varying vec3 vW; varying vec2 vUv;
+      float hexd(vec2 p){ vec2 r = vec2(1., 1.732), h = r * .5; vec2 a = mod(p, r) - h, b = mod(p - h, r) - h; vec2 g = dot(a,a) < dot(b,b) ? a : b; vec2 q = abs(g); return .5 - max(dot(q, normalize(vec2(1., 1.732))), q.x); }
+      void main(){
+        float d = distance(vW, uP);
+        float reveal = 1. - smoothstep(5., 45. + uHit * 50., d);
+        float e = hexd(vUv * uScale);
+        float line = 1. - smoothstep(0., .05, e);
+        float pulse = .5 + .5 * sin(uTime * 2.2 - d * .3);
+        float a = reveal * (line * (.55 + .45 * pulse) + .04 + uHit * .3);
+        gl_FragColor = vec4(vec3(.85, 1.1, 1.3) * 1.4, a * .8);
+      }`,
+  });
+}
+{
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(720, 720, 800, 160, 1, true), fieldMat(760, 140));
+  wall.position.y = 150; scene.add(wall);
+  const cliff = new THREE.Mesh(new THREE.PlaneGeometry(1500, 800), fieldMat(250, 140));
+  cliff.position.set(0, 0, FIELD_Z); scene.add(cliff);
+}
+
+// ---------------------------------------------------------------- sol, lua e hora
+let gameMin = START_MIN;
+const sunDir = new THREE.Vector3(), lightDir = new THREE.Vector3();
+const AZ = -.42;
+const C3 = (a, b, c) => [new THREE.Color(a), new THREE.Color(b), new THREE.Color(c)];
+const cFog = C3(0xd9c4c8, 0xe6dcd4, 0xd2e2ee);
+const cSunFog = C3(0xff9a6a, 0xffc890, 0xfff0d8);
+const cLight = [new THREE.Color(0xffb88a), new THREE.Color(0xfff3e4)];
+const cNightFog = new THREE.Color(0x141b30), cNightGlow = new THREE.Color(0x27365c), cMoon = new THREE.Color(0x93a9ff), cHemiDay = new THREE.Color(0xb7cdf0), cHemiNight = new THREE.Color(0x4a5ea8);
+function sunElevation(min) {
+  const h = (min / 60) % 24;
+  return h >= 5.2 && h < 19 ? 46 * Math.sin(Math.PI * (h - 5.2) / 13.8) : -16 * Math.sin(Math.PI * ((h - 19 + 24) % 24) / 10.2);
+}
+function tri(arr, t, out) { return t < .5 ? out.lerpColors(arr[0], arr[1], t * 2) : out.lerpColors(arr[1], arr[2], (t - .5) * 2); }
+let lastEl = 99;
+function updateSun() {
+  const el = sunElevation(gameMin), er = THREE.MathUtils.degToRad(el), h = (gameMin / 60) % 24;
+  const az = AZ + THREE.MathUtils.clamp((h - 5.7) / 13, 0, 1) * 2.7;
+  sunDir.set(Math.cos(er) * Math.cos(az), Math.sin(er), Math.cos(er) * Math.sin(az));
+  const night = smooth(2, -6, el);
+  if (el > 1) lightDir.copy(sunDir); else lightDir.set(-.45, .72, .35).normalize();
+  skyU.sunPosition.value.copy(sunDir);
+  const t = smooth(0, 24, el);
+  skyU.turbidity.value = lerp(7, 3.5, t);
+  skyU.rayleigh.value = lerp(lerp(3.4, 1.6, t), .5, night);
+  skyU.mieCoefficient.value = lerp(.008, .004, t);
+  skyU.mieDirectionalG.value = .87;
+  fogU.uSunDir.value.copy(lightDir);
+  tri(cFog, t, scene.fog.color).lerp(cNightFog, night);
+  tri(cSunFog, t, fogU.uSunFog.value).lerp(cNightGlow, night);
+  scene.fog.density = lerp(lerp(.0019, .0012, t), .0032, night);
+  sun.color.lerpColors(cLight[0], cLight[1], smooth(1, 18, el)).lerp(cMoon, night);
+  sun.intensity = lerp(2.6 + 2.6 * smooth(0, 16, el), 1.3, night);
+  hemi.color.lerpColors(cHemiDay, cHemiNight, night);
+  hemi.intensity = lerp(1.2 + .7 * t, 1.1, night);
+  renderer.toneMappingExposure = lerp(.62, .72, night);
+  fogU.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity * .32 * (1 - night * .7));
+  cloudU.uLit.value.copy(sun.color).multiplyScalar((.9 + 1.4 * t) * (1 - night * .88));
+  cloudU.uShade.value.copy(scene.fog.color).multiplyScalar(.55 + .35 * t);
+  mistMat.color.set(0xfff0ea).lerp(cNightGlow, night);
+  mistMat.opacity = .32 * (1 - smooth(5, 20, el)) + .1;
+  butterflies.uniforms.uLight.value = .7 + .5 * t;
+  if (Math.abs(el - lastEl) > 3) { lastEl = el; refreshEnv(); }
+  return el;
+}
+
+// ---------------------------------------------------------------- jogador
+const startPlate = plates[PLATES / 2];   // lado oeste, olhando o Relicário com o sol atrás dele
+const P = { pos: new THREE.Vector3(startPlate.x, startPlate.y + EYE, startPlate.z), vel: new THREE.Vector3(), yaw: -Math.PI / 2, pitch: .07, roll: 0,
+  onGround: true, stamina: 1, exhausted: false, bob: 0, dist: 0, land: 0, swim: false, hs: 0, poison: 0 };
+const keys = new Set();
+const touch = { mx: 0, my: 0, moveId: null, ox: 0, oy: 0, lookId: null, lx: 0, ly: 0, jump: false };
+let started = false, paused = false, noLock = false, isTouch = isTouchDevice, countdown = -1;
+let lookDX = 0, lookDY = 0;
+
+addEventListener('keydown', (e) => {
+  if (!started) return;
+  keys.add(e.code);
+  if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'Enter' && countdown > 0) countdown = Math.min(countdown, 3);
+  if (e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+addEventListener('mousemove', (e) => {
+  if (!started || paused) return;
+  if (document.pointerLockElement === canvas || (noLock && (e.buttons & 1))) { lookDX += e.movementX; lookDY += e.movementY; }
+});
+function lock() {
+  if (isTouch || noLock) return;
+  try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { noLock = true; }); } catch (_) { noLock = true; }
+}
+document.addEventListener('pointerlockerror', () => { noLock = true; });
+document.addEventListener('pointerlockchange', () => {
+  if (!started || isTouch || noLock || G.dead || G.over) return;
+  if (document.pointerLockElement !== canvas) setPaused(true);
+});
+canvas.addEventListener('click', () => { if (started && !paused && !isTouch && !noLock && document.pointerLockElement !== canvas) lock(); });
+
+const knob = document.getElementById('knob');
+canvas.addEventListener('touchstart', (e) => {
+  isTouch = true;
+  for (const t of e.changedTouches) {
+    if (t.clientX < innerWidth * .45 && touch.moveId === null) { touch.moveId = t.identifier; touch.ox = t.clientX; touch.oy = t.clientY; }
+    else if (touch.lookId === null) { touch.lookId = t.identifier; touch.lx = t.clientX; touch.ly = t.clientY; }
+  }
+  e.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchmove', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === touch.moveId) {
+      let dx = (t.clientX - touch.ox) / 55, dy = (t.clientY - touch.oy) / 55; const l = Math.hypot(dx, dy);
+      if (l > 1) { dx /= l; dy /= l; }
+      touch.mx = dx; touch.my = dy; knob.style.transform = `translate(${dx * 35}px, ${dy * 35}px)`;
+    } else if (t.identifier === touch.lookId) {
+      lookDX += (t.clientX - touch.lx) * 1.6; lookDY += (t.clientY - touch.ly) * 1.6; touch.lx = t.clientX; touch.ly = t.clientY;
+    }
+  }
+  e.preventDefault();
+}, { passive: false });
+const endTouch = (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === touch.moveId) { touch.moveId = null; touch.mx = touch.my = 0; knob.style.transform = ''; }
+    if (t.identifier === touch.lookId) touch.lookId = null;
+  }
+};
+canvas.addEventListener('touchend', endTouch); canvas.addEventListener('touchcancel', endTouch);
+document.getElementById('jumpBtn').addEventListener('touchstart', (e) => { touch.jump = true; e.preventDefault(); }, { passive: false });
+
+let eyeDrop = 0;
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), wish = new THREE.Vector3();
+let stepIndex = 0, regenDelay = 0, poisonWarned = 0;
+
+function updatePlayer(dt) {
+  P.yaw -= lookDX * .0022; P.pitch = THREE.MathUtils.clamp(P.pitch - lookDY * .0022, -1.45, 1.45);
+  const yawVel = -lookDX * .0022 / Math.max(dt, 1e-3);
+  lookDX = lookDY = 0;
+
+  let f = 0, s = 0;
+  const locked = countdown > 0;
+  if (!locked) {
+    if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) s -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) s += 1;
+  }
+  let touchRun = false;
+  if (touch.moveId !== null && !locked) { f = -touch.my; s = touch.mx; touchRun = Math.hypot(f, s) > .92 && f > .5; }
+
+  const ground = height(P.pos.x, P.pos.z);
+  P.swim = ground < WATER - 1.3 && P.pos.z < CLIFF_Z;
+  const wantsRun = (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchRun) && f > 0 && !P.swim;
+  if (P.exhausted && P.stamina > .3) P.exhausted = false;
+  const running = wantsRun && !P.exhausted && P.hs > 2;
+
+  // pólen venenoso
+  let inPoison = false;
+  for (const p of poison) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < p.r * 1.25) { inPoison = true; break; }
+  P.poison = THREE.MathUtils.clamp(P.poison + (inPoison ? .7 : -.35) * dt, 0, 1);
+  if (inPoison && poisonWarned <= 0) { showTip('Pólen venenoso! Saia das flores vermelhas'); poisonWarned = 6; audio.cough(); }
+  poisonWarned -= dt;
+
+  if (running) { P.stamina -= .07 * dt; regenDelay = .9; }
+  else { regenDelay -= dt; if (regenDelay <= 0) P.stamina = Math.min(1, P.stamina + (P.hs < 1 ? .28 : .16) * dt * (1 - P.poison * .8)); }
+  P.stamina -= P.poison * .12 * dt;
+  if (P.stamina <= 0) { P.stamina = 0; if (!P.exhausted) { P.exhausted = true; audio.breath(); } }
+
+  fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+  right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+  wish.set(0, 0, 0).addScaledVector(fwd, f).addScaledVector(right, s);
+  const wl = wish.length(); if (wl > 1) wish.divideScalar(wl);
+
+  if (wantsRun) PL.crouch = false;
+  let maxSp = P.swim ? SWIM : (wantsRun && !P.exhausted ? RUN : WALK);
+  if (PL.crouch && !P.swim) maxSp = Math.min(maxSp, WALK * .5);
+  if (f < 0) maxSp = Math.min(maxSp, WALK * .7);
+  maxSp *= 1 - P.poison * .35;
+  if (!P.swim) {
+    const gx = (height(P.pos.x + .6, P.pos.z) - height(P.pos.x - .6, P.pos.z)) / 1.2, gz = (height(P.pos.x, P.pos.z + .6) - height(P.pos.x, P.pos.z - .6)) / 1.2;
+    const up = THREE.MathUtils.clamp(wish.x * gx + wish.z * gz, -1, 2);
+    maxSp *= THREE.MathUtils.clamp(1 - up * 1.1, .4, 1.22);
+  }
+  const accel = (P.onGround || P.swim) ? (wl > 0 ? 7 : 9) : 1.4;
+  const k = 1 - Math.exp(-accel * dt);
+  P.vel.x += (wish.x * maxSp - P.vel.x) * k;
+  P.vel.z += (wish.z * maxSp - P.vel.z) * k;
+
+  if (PL.dodge > 0) { const dx = wl > .1 ? wish.x / wl : -fwd.x, dz = wl > .1 ? wish.z / wl : -fwd.z; P.vel.x = dx * 17; P.vel.z = dz * 17; }
+  const ox = P.pos.x, oz = P.pos.z;
+  P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
+  collide(P.pos);
+  // campo de força: devolve quem encosta
+  const r = Math.hypot(P.pos.x, P.pos.z);
+  if (r > LIMIT) { P.pos.x *= LIMIT / r; P.pos.z *= LIMIT / r; P.vel.x = -P.pos.x / r * 7; P.vel.z = -P.pos.z / r * 7; P.vel.y = Math.max(P.vel.y, 3); fieldU.uHit.value = 1; audio.zap(); }
+  if (P.pos.z > FIELD_Z - .6) { P.pos.z = FIELD_Z - .6; P.vel.z = -7; P.vel.y = Math.max(P.vel.y, 3.5); P.onGround = false; fieldU.uHit.value = 1; audio.zap(); showTip('O campo de força te jogou de volta'); }
+  fieldU.uHit.value = Math.max(0, fieldU.uHit.value - dt * 1.4);
+  const moved = Math.hypot(P.pos.x - ox, P.pos.z - oz);
+  P.hs = moved / Math.max(dt, 1e-4);
+  P.dist += moved;
+
+  // vertical
+  let floorY = height(P.pos.x, P.pos.z) + EYE;
+  if (countdown > 0 || Math.hypot(P.pos.x - startPlate.x, P.pos.z - startPlate.z) < 1.1) floorY = Math.max(floorY, startPlate.y + EYE);
+  const jumpPressed = (keys.has('Space') || touch.jump) && !locked; touch.jump = false;
+  if (P.swim) {
+    P.pos.y = lerp(P.pos.y, WATER + .35 + Math.sin(fogU.uTime.value * 1.4) * .08, 1 - Math.exp(-6 * dt));
+    P.vel.y = 0; P.onGround = false;
+  } else {
+    if (jumpPressed && P.onGround) { P.vel.y = 8.2; P.onGround = false; P.stamina = Math.max(0, P.stamina - .03); audio.step(.6, false); }
+    P.vel.y -= 24 * dt;
+    P.pos.y += P.vel.y * dt;
+    if (P.pos.y <= floorY || (P.onGround && P.vel.y <= 0 && P.pos.y - floorY < .7)) {
+      if (!P.onGround && P.vel.y < -6) { P.land = Math.min(.25, -P.vel.y * .012); audio.step(1.4, false); }
+      P.pos.y = floorY; P.vel.y = 0; P.onGround = true;
+    } else P.onGround = false;
+  }
+
+  const sf = smooth(WALK, RUN, P.hs);
+  let bobY = 0, sway = 0;
+  if ((P.onGround || P.swim) && P.hs > .4) {
+    const cadence = P.swim ? 1 : 1.4 + P.hs * .18;
+    P.bob += cadence * Math.PI * dt;
+    const amp = P.swim ? .03 : .025 + .085 * sf + .02 * smooth(0, WALK, P.hs);
+    bobY = (Math.abs(Math.sin(P.bob)) - .5) * amp * 2;
+    sway = Math.sin(P.bob) * amp * .6;
+    const idx = Math.floor(P.bob / Math.PI);
+    if (idx !== stepIndex) { stepIndex = idx; audio.step(.4 + .6 * smooth(1, RUN, P.hs), P.swim || ground < WATER + .3); }
+  }
+  P.land = Math.max(0, P.land - dt * .9);
+
+  camera.position.copy(P.pos).addScaledVector(right, sway);
+  eyeDrop = lerp(eyeDrop, PL.crouch ? .65 : 0, 1 - Math.exp(-10 * dt));
+  camera.position.y += bobY - P.land - eyeDrop;
+  if (G.shake > 0) { camera.position.x += (Math.random() - .5) * G.shake * .3; camera.position.y += (Math.random() - .5) * G.shake * .3; G.shake = Math.max(0, G.shake - dt * .9); }
+  const rollT = THREE.MathUtils.clamp(-yawVel * .012, -.06, .06) - s * .015 * (.4 + sf) + Math.sin(fogU.uTime.value * 1.3) * .03 * P.poison;
+  P.roll = lerp(P.roll, rollT, 1 - Math.exp(-5 * dt));
+  camera.rotation.set(P.pitch - P.land * .25, P.yaw, P.roll);
+  const fovT = 70 - (PL.aim ? 18 : 0) + 16 * sf + (P.onGround ? 0 : 3) + Math.sin(fogU.uTime.value * 2) * 2 * P.poison;
+  if (Math.abs(camera.fov - fovT) > .01) { camera.fov = lerp(camera.fov, fovT, 1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
+  vignette.style.opacity = (.26 + .5 * sf + (P.exhausted ? .25 : 0)).toFixed(3);
+  poisonEl.style.opacity = P.poison.toFixed(3);
+  dust.uniforms.uColor.value.lerpColors(dustBase, dustPoison, P.poison);
+  dust.uniforms.uOpacity.value = .6 + P.poison * 1.2;
+}
+
+// ---------------------------------------------------------------- áudio
+const audio = (() => {
+  let ctx = null, master, windG, windF, rushG, white, muted = false, birdT = 0, zapT = 0, streamG;
+  function init() {
+    if (ctx) { ctx.resume(); return; }
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return; }
+    master = ctx.createGain(); master.gain.value = .8; master.connect(ctx.destination);
+    const len = ctx.sampleRate * 4, brown = ctx.createBuffer(1, len, ctx.sampleRate), bd = brown.getChannelData(0);
+    white = ctx.createBuffer(1, len, ctx.sampleRate); const wd = white.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; wd[i] = w; last = (last + .02 * w) / 1.02; bd[i] = last * 3.5; }
+    const ws = ctx.createBufferSource(); ws.buffer = brown; ws.loop = true;
+    windF = ctx.createBiquadFilter(); windF.type = 'lowpass'; windF.frequency.value = 400;
+    windG = ctx.createGain(); windG.gain.value = .1;
+    ws.connect(windF).connect(windG).connect(master); ws.start();
+    const rs = ctx.createBufferSource(); rs.buffer = white; rs.loop = true;
+    const rf = ctx.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 1100; rf.Q.value = .6;
+    rushG = ctx.createGain(); rushG.gain.value = 0;
+    rs.connect(rf).connect(rushG).connect(master); rs.start();
+    // murmúrio do riacho
+    const ss = ctx.createBufferSource(); ss.buffer = white; ss.loop = true; ss.playbackRate.value = .9;
+    const sfl = ctx.createBiquadFilter(); sfl.type = 'bandpass'; sfl.frequency.value = 2600; sfl.Q.value = .5;
+    streamG = ctx.createGain(); streamG.gain.value = 0;
+    ss.connect(sfl).connect(streamG).connect(master); ss.start();
+  }
+  function update(hs, t, dt, el, streamNear) {
+    if (!ctx) return;
+    const now = ctx.currentTime, sf = smooth(3, RUN, hs);
+    windG.gain.setTargetAtTime(.08 + .04 * Math.sin(t * .27) + .03 * Math.sin(t * .61) + .22 * sf, now, .3);
+    windF.frequency.setTargetAtTime(320 + 900 * sf + 120 * Math.sin(t * .4), now, .3);
+    rushG.gain.setTargetAtTime(.07 * smooth(7, RUN, hs), now, .25);
+    streamG.gain.setTargetAtTime(.05 * streamNear * (.8 + .2 * Math.sin(t * 2.3)), now, .4);
+    birdT -= dt; zapT -= dt;
+    if (birdT <= 0) { birdT = (.6 + Math.random() * 1.8); if (el > 0) chirp(); else tone('square', 4200, 4100, .006, .09); }
+  }
+  function chirp() {
+    const n = 2 + Math.floor(Math.random() * 5), base = 2000 + Math.random() * 2600, now = ctx.currentTime + .02;
+    const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - .8; pan.connect(master);
+    const vol = .02 + Math.random() * .035, gap = .07 + Math.random() * .09, up = Math.random() < .5;
+    for (let i = 0; i < n; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t0 = now + i * gap;
+      o.type = 'sine';
+      o.frequency.setValueAtTime(base * (up ? 1 : 1.35), t0);
+      o.frequency.exponentialRampToValueAtTime(base * (up ? 1.4 : .95), t0 + .06);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0005, t0 + .07);
+      o.connect(g).connect(pan); o.start(t0); o.stop(t0 + .09);
+    }
+  }
+  function noiseBurst(freq, q, vol, dur, at = 0) {
+    const now = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = white; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + .006); g.gain.exponentialRampToValueAtTime(.001, now + dur);
+    s.connect(f).connect(g).connect(master); s.start(now, Math.random() * 3, dur + .05);
+  }
+  function step(intensity, wet) { if (ctx) noiseBurst((wet ? 1700 : 520) + Math.random() * 300, wet ? .8 : 1.3, .22 * intensity, wet ? .22 : .12); }
+  function cough() { if (ctx) { noiseBurst(700, 1.2, .14, .18); noiseBurst(650, 1.2, .1, .16, .28); } }
+  function breath() {
+    if (!ctx) return;
+    for (let i = 0; i < 3; i++) {
+      const now = ctx.currentTime + i * .55, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = white; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .9;
+      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.09, now + .12); g.gain.linearRampToValueAtTime(0, now + .42);
+      s.connect(f).connect(g).connect(master); s.start(now, Math.random() * 3, .5);
+    }
+  }
+  function tick() {
+    if (!ctx) return;
+    const now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(.05, now); g.gain.exponentialRampToValueAtTime(.001, now + .12);
+    o.connect(g).connect(master); o.start(now); o.stop(now + .15);
+  }
+  function gong() {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [[98, .3, 6], [146.5, .2, 5], [207, .16, 4.5], [263, .12, 3.5], [331, .09, 3], [418, .06, 2.4], [523, .05, 2]].forEach(([fq, v, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(fq * 1.01, now); o.frequency.exponentialRampToValueAtTime(fq, now + 1.5);
+      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(v, now + .02); g.gain.exponentialRampToValueAtTime(.0008, now + d);
+      o.connect(g).connect(master); o.start(now); o.stop(now + d + .1);
+    });
+    noiseBurst(300, .7, .25, .5);
+  }
+  function zap() {
+    if (!ctx || zapT > 0) return; zapT = .6;
+    const now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(55, now + .4);
+    g.gain.setValueAtTime(.07, now); g.gain.exponentialRampToValueAtTime(.001, now + .45);
+    o.connect(g).connect(master); o.start(now); o.stop(now + .47);
+  }
+  function tone(type, f0, f1, vol, dur, at = 0) {
+    if (!ctx) return;
+    const now = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f1, now + dur);
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + .02); g.gain.exponentialRampToValueAtTime(.0008, now + dur);
+    o.connect(g).connect(master); o.start(now); o.stop(now + dur + .05);
+  }
+  // sino que anuncia cada queda: mais fraco quanto mais longe
+  let bellAt = 0;
+  function bell(d) { if (!ctx || ctx.currentTime < bellAt) return; bellAt = ctx.currentTime + .25; const v = .16 / (1 + d / 220); [[196, 1], [392, .5], [523, .3], [262, .4]].forEach(([f, k]) => tone('sine', f, f * .995, v * k, 3)); }
+  function swing() { if (ctx) noiseBurst(1300, 1.5, .12, .16); }
+  function hit() { if (ctx) { noiseBurst(240, .9, .35, .14); tone('triangle', 150, 60, .18, .16); } }
+  function hurt() { if (ctx) { tone('sawtooth', 210, 80, .1, .25); noiseBurst(500, 1, .2, .15); } }
+  function bow() { if (ctx) { tone('triangle', 420, 110, .12, .18); noiseBurst(2400, 2, .08, .14); } }
+  function pick() { tone('sine', 660, 990, .06, .14); }
+  function thunder() { if (ctx) { noiseBurst(90, .5, .9, 2.6); noiseBurst(220, .6, .35, 1.4, .15); } }
+  function anthem() { [[262, 0], [330, .55], [392, 1.1], [523, 1.7], [494, 2.7], [392, 3.3], [440, 3.9], [523, 4.8]].forEach(([f, at]) => { tone('triangle', f, f, .09, 1.3, at); tone('sine', f / 2, f / 2, .08, 1.5, at); }); }
+  function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : .8, ctx.currentTime, .05); }
+  return { init, update, step, breath, cough, tick, gong, zap, bell, swing, hit, hurt, bow, pick, thunder, anthem, setMuted, get muted() { return muted; } };
+})();
+function toggleMute() { audio.setMuted(!audio.muted); showTip(audio.muted ? 'Som desligado · M liga de novo' : 'Som ligado'); }
+
+// ---------------------------------------------------------------- UI
+const $ = (id) => document.getElementById(id);
+const vignette = $('vignette'), poisonEl = $('poison'), hud = $('hud'), intro = $('intro'), pauseEl = $('pause'), tip = $('tip'), countEl = $('count');
+const elClock = $('clock'), elSun = $('sun'), elStam = $('stam');
+const fmtTime = (m) => { const h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60); return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; };
+const fmtKm = (m) => (m / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let tipTimer = 0;
+function showTip(text, secs = 3.5) { tip.textContent = text; tip.style.opacity = 1; tipTimer = secs; }
+
+function begin() {
+  intro.hidden = true; hud.hidden = false; started = true;
+  if (isTouch) $('touch').hidden = false;
+  audio.init();
+  lock();
+  countdown = 10; lastTick = 11; G.on = true;
+  countEl.hidden = false;
+}
+let lastTick = 11;
+function updateCountdown(dt) {
+  if (countdown <= 0) return;
+  countdown -= dt;
+  const n = Math.ceil(countdown);
+  if (n !== lastTick && n > 0) { lastTick = n; audio.tick(); countEl.innerHTML = `${n}<small>${isTouch ? '47 tributos à sua volta' : '47 tributos à sua volta · Enter adianta'}</small>`; }
+  if (countdown <= 0) {
+    countdown = 0; audio.gong();
+    countEl.innerHTML = 'Corra<small>a prova começou</small>';
+    setTimeout(() => { countEl.hidden = true; }, 1600);
+    showTip(isTouch ? 'Empurre o controle até o fim para correr' : 'E pega · clique golpeia · botão direito arremessa · C agacha · M silencia', 8);
+  }
+}
+function setPaused(p) {
+  paused = p; pauseEl.hidden = !p;
+  if (p) { keys.clear(); PL.aim = false; $('pauseInfo').textContent = `pausado · ${fmtTime(gameMin)} · ${aliveTotal()} vivos · ${G.kills} abates`; }
+}
+$('startBtn').addEventListener('click', begin);
+$('resumeBtn').addEventListener('click', () => { setPaused(false); lock(); });
+
+let hudAcc = 0;
+function updateHUD(dt, el) {
+  hudAcc += dt; if (hudAcc < .1) return; hudAcc = 0;
+  elClock.textContent = fmtTime(gameMin);
+  elSun.textContent = `dia ${Math.floor(gameMin / 1440) + 1} · ${el > 8 ? 'dia' : el > -2 ? (gameMin % 1440 < 720 ? 'amanhecer' : 'entardecer') : 'noite'}${G.stormR < LIMIT ? ` · tempestade a ${Math.max(0, Math.round(G.stormR - Math.hypot(P.pos.x, P.pos.z)))} m` : ''}`;
+  elStam.style.transform = `scaleX(${P.stamina.toFixed(3)})`;
+  elStam.classList.toggle('low', P.exhausted || P.poison > .3);
+  if (tipTimer > 0) { tipTimer -= .1; if (tipTimer <= 0) tip.style.opacity = 0; }
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+});
+
+// ---------------------------------------------------------------- jogo: regras e dados
+const DEBUG = /[?&]debug/.test(location.search);
+const WEAPONS = {
+  punhos: { nome: 'Punhos', dmg: 11, range: 1.9, cd: .5 },
+  faca: { nome: 'Faca', dmg: 26, range: 2.1, cd: .42, throwSpeed: 30, throwDmg: 42 },
+  machado: { nome: 'Machado', dmg: 46, range: 2.4, cd: .85, throwSpeed: 26, throwDmg: 70 },
+  lanca: { nome: 'Lança', dmg: 34, range: 3.2, cd: .75, throwSpeed: 34, throwDmg: 60 },
+  arco: { nome: 'Arco', dmg: 34, range: 2, cd: 1.1, throwSpeed: 52, throwDmg: 34 },
+};
+const WORDER = ['punhos', 'faca', 'machado', 'lanca', 'arco'];
+const RANK = { punhos: 0, faca: 1, arco: 2, lanca: 3, machado: 4 };
+const VILLAGES = [
+  ['Orvalho', '#d9a520'], ['Farol', '#c8452d'], ['Basalto', '#4b5567'], ['Junco', '#2f9d8f'],
+  ['Ipê', '#e0c21c'], ['Salina', '#d8d5cc'], ['Cata-vento', '#3f7fd1'], ['Argila', '#b5653a'],
+  ['Sereno', '#8a62c9'], ['Cacimba', '#d4588c'], ['Araucária', '#2f7a46'], ['Candeia', '#e07a1f'],
+];
+const NAMES = ['Aurélio', 'Brisa', 'Caíque', 'Dalva', 'Otto', 'Mirela', 'Jonas', 'Petra', 'Ícaro', 'Lorna', 'Bento', 'Sabine',
+  'Tadeu', 'Noemi', 'Ravi', 'Celina', 'Davi', 'Iolanda', 'Murilo', 'Teca', 'Anselmo', 'Rosa', 'Kauê', 'Yara',
+  'Gael', 'Marina', 'Osvaldo', 'Lis', 'Cauã', 'Zilá', 'Heitor', 'Flora', 'Enzo', 'Irene', 'Raul', 'Nara',
+  'Bruno', 'Elisa', 'Vicente', 'Luma', 'Danilo', 'Áurea', 'Samir', 'Joana', 'Lia', 'Pietro', 'Amora'];
+const HERO = 'Nico Ventura';
+const PHASES = [[0, 341], [110, 460], [420, 1000], [500, 1150], [780, 1720], [900, 1860], [1100, 1990]];   // [segundos de partida, minuto do dia]
+const TARGET = [[0, 48], [45, 40], [120, 32], [420, 23], [500, 19], [780, 11], [900, 6], [1050, 2], [1150, 1]];          // ritmo desejado de sobreviventes
+const interp = (tab, x) => {
+  if (x <= tab[0][0]) return tab[0][1];
+  for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) return lerp(tab[i - 1][1], tab[i][1], (x - tab[i - 1][0]) / (tab[i][0] - tab[i - 1][0]));
+  return tab[tab.length - 1][1];
+};
+
+const G = { on: false, over: false, dead: false, M: 0, kills: 0, show: 0, god: false, place: 0, stormR: 900, quiet: 0, dusk: 0, lastSwing: -9, achievements: new Set(),
+  feed: [], fallen: [], shake: 0, flash: 0, ally: null, sec: 0, spectate: null, spectT: 0, winner: null };
+const grng = mulberry32((Date.now() & 0xffffff) ^ 0x5eed);   // cada partida é diferente
+
+const PL = { isPlayer: true, name: HERO, village: 11, alive: true, hp: 100, weapon: 'punhos', cd: 0, swing: 0, aim: false, crouch: false, dodge: 0,
+  inv: { faca: 0, machado: 0, lanca: 0, arco: 0 }, arrows: 0, meds: 0,
+  get x() { return P.pos.x; }, get z() { return P.pos.z; }, get y() { return P.pos.y - (PL.crouch ? 1.05 : EYE); } };
+
+// ---------------------------------------------------------------- armas e itens (geometria única para mão, chão e voo)
+const itemMat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .35, envMapIntensity: 1.1 }));
+const box3 = (w, h, d, x, y, z, hex, rz = 0) => colorize(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), hex);
+const ITEM_GEO = {
+  faca: mergeGeometries([box3(.05, .18, .04, 0, 0, 0, '#4a3426'), box3(.14, .03, .05, 0, .1, 0, '#8a6a32'), colorize(new THREE.ConeGeometry(.05, .34, 4).scale(1, 1, .3).translate(0, .29, 0), '#d8dee6')]),
+  machado: mergeGeometries([box3(.055, .8, .055, 0, .2, 0, '#5a3d28'), box3(.24, .2, .035, .12, .5, 0, '#aeb6c0'), box3(.05, .28, .04, .26, .5, 0, '#e2e8ee'), box3(.09, .09, .045, -.05, .52, 0, '#8d949e')]),
+  lanca: mergeGeometries([box3(.045, 1.7, .045, 0, .35, 0, '#7a5a36'), colorize(new THREE.ConeGeometry(.07, .3, 4).translate(0, 1.33, 0), '#d8dee6'), box3(.09, .08, .09, 0, 1.15, 0, '#2f9d8f')]),
+  arco: mergeGeometries([colorize(new THREE.TorusGeometry(.55, .028, 5, 20, Math.PI * .8).rotateZ(-Math.PI * .4).translate(-.4, 0, 0), '#8a5a2c'), box3(.008, .99, .008, -.23, 0, 0, '#eee8da')]),
+  flecha: mergeGeometries([box3(.018, .8, .018, 0, 0, 0, '#c9a46a'), colorize(new THREE.ConeGeometry(.035, .1, 4).translate(0, .44, 0), '#d8dee6'), box3(.09, .12, .006, 0, -.34, 0, '#e5533f')]),
+  pao: colorize(new THREE.IcosahedronGeometry(.2, 1).scale(1.4, .7, 1), '#c98f45'),
+  bandagem: mergeGeometries([box3(.34, .18, .26, 0, 0, 0, '#f4f1ea'), box3(.36, .05, .27, 0, .02, 0, '#3fae7a')]),
+};
+ITEM_GEO.flechas = mergeGeometries([ITEM_GEO.flecha.clone().translate(-.06, 0, 0), ITEM_GEO.flecha.clone(), ITEM_GEO.flecha.clone().translate(.06, 0, 0)]);
+const itemMesh = (type) => { const m = new THREE.Mesh(ITEM_GEO[type], itemMat); m.castShadow = true; return m; };
+
+const pickups = [];
+const ringGeo = new THREE.RingGeometry(.42, .55, 24).rotateX(-Math.PI / 2);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending });
+function addPickup(type, x, z) {
+  const g = new THREE.Group(), m = itemMesh(type), r = new THREE.Mesh(ringGeo, ringMat);
+  m.position.y = .55; m.rotation.z = .5; r.position.y = .12; g.add(m, r);
+  g.position.set(x, height(x, z), z); scene.add(g);
+  const p = { type, x, z, g, m, gone: false }; pickups.push(p); return p;
+}
+function takePickup(p) { p.gone = true; scene.remove(p.g); pickups.splice(pickups.indexOf(p), 1); }
+{
+  const near = ['machado', 'lanca', 'arco', 'faca', 'faca', 'machado', 'lanca', 'flechas', 'faca', 'bandagem', 'arco', 'faca', 'lanca', 'flechas', 'machado', 'faca', 'pao', 'bandagem', 'faca', 'lanca'];
+  near.forEach((t, i) => { const a = (i / near.length) * 6.283, r = 7.5 + (i % 3) * 2.6; addPickup(t, Math.cos(a) * r, Math.sin(a) * r); });
+  const far = ['pao', 'pao', 'bandagem', 'faca', 'flechas', 'pao', 'lanca', 'bandagem', 'arco', 'machado'];
+  for (let i = 0; i < 70; i++) {
+    for (let t = 0; t < 30; t++) {
+      const x = (rng() - .5) * 560, z = (rng() - .5) * 540;
+      if (Math.hypot(x, z) < 60 || meadowDist(x, z) > 290 || height(x, z) < WATER + .5) continue;
+      addPickup(far[i % far.length], x, z); break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- tributos: corpos instanciados
+const tributes = [];
+const NPC_N = 47;
+const partMat = sunFog(new THREE.MeshStandardMaterial({ roughness: .8, envMapIntensity: .55 }));
+function part(geo) { const m = new THREE.InstancedMesh(geo, partMat, NPC_N); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; }
+const body = {
+  torso: part(new THREE.CapsuleGeometry(.23, .42, 4, 10).scale(1, 1, .68).translate(0, .3, 0)),
+  belt: part(new THREE.CylinderGeometry(.235, .235, .09, 10).scale(1, 1, .7)),
+  head: part(new THREE.SphereGeometry(.17, 12, 10).scale(.92, 1.08, .95)),
+  hair: part(new THREE.SphereGeometry(.185, 12, 8, 0, 6.283, 0, 1.75).rotateX(-.35)),
+  legL: part(new THREE.CapsuleGeometry(.095, .68, 3, 8).translate(0, -.43, 0)),
+  legR: part(new THREE.CapsuleGeometry(.095, .68, 3, 8).translate(0, -.43, 0)),
+  armL: part(new THREE.CapsuleGeometry(.07, .5, 3, 8).translate(0, -.3, 0)),
+  armR: part(new THREE.CapsuleGeometry(.07, .5, 3, 8).translate(0, -.3, 0)),
+};
+const held = {};
+for (const w of ['faca', 'machado', 'lanca', 'arco']) { held[w] = new THREE.InstancedMesh(ITEM_GEO[w], itemMat, NPC_N); held[w].frustumCulled = false; held[w].castShadow = true; scene.add(held[w]); }
+
+{
+  const skins = ['#f0c7a4', '#d9a577', '#b97e55', '#8a5636', '#e8b893', '#6e422a'];
+  const hairs = ['#17100c', '#3b2416', '#6b3f1f', '#b5832f', '#d9b566', '#8c2f1b'];
+  const c = new THREE.Color();
+  for (let i = 0; i < NPC_N; i++) {
+    const plate = plates[i < PLATES / 2 ? i : i + 1], village = Math.floor(i / 4), pack = village < 3;
+    const n = {
+      i, name: NAMES[i], village, pack, x: plate.x, z: plate.z, y: plate.y, plateY: plate.y,
+      yaw: Math.atan2(-plate.x, -plate.z), hp: 100, alive: true, weapon: 'punhos', arrows: 0,
+      skill: Math.min(1, .25 + grng() * .6 + (pack ? .18 : 0)), courage: pack ? .9 : grng(), aggr: pack ? .75 + grng() * .25 : grng() * .8,
+      state: 'idle', tx: plate.x, tz: plate.z, speed: 0, think: grng() * .5, cd: 0, windup: 0, target: null, anim: grng() * 6, gait: 0, deadT: 0, hostile: false, ally: false, rush: false, detour: 0,
+      scale: .93 + grng() * .14,
+    };
+    n.rush = pack || n.courage > .62;
+    tributes.push(n);
+    const col = VILLAGES[village][1];
+    body.torso.setColorAt(i, c.set(col)); body.armL.setColorAt(i, c.set(col).multiplyScalar(.85)); body.armR.setColorAt(i, c);
+    body.belt.setColorAt(i, c.set('#2a2430'));
+    const pant = c.set(col).multiplyScalar(.28); body.legL.setColorAt(i, pant); body.legR.setColorAt(i, pant);
+    body.head.setColorAt(i, c.set(skins[Math.floor(grng() * skins.length)]));
+    body.hair.setColorAt(i, c.set(hairs[Math.floor(grng() * hairs.length)]));
+  }
+}
+
+const mBase = new THREE.Matrix4(), mLocal = new THREE.Matrix4(), mOut = new THREE.Matrix4(), qA = new THREE.Quaternion(), eA = new THREE.Euler(), vA = new THREE.Vector3(), vS = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+function setPart(mesh, i, px, py, pz, rx, rz = 0) {
+  mLocal.compose(vA.set(px, py, pz), qA.setFromEuler(eA.set(rx, 0, rz)), vS.set(1, 1, 1));
+  mesh.setMatrixAt(i, mOut.multiplyMatrices(mBase, mLocal));
+}
+function drawTributes(dt) {
+  for (const n of tributes) {
+    const i = n.i;
+    if (!n.alive) n.deadT += dt;
+    if (!n.alive && n.deadT > 14) {
+      for (const k in body) body[k].setMatrixAt(i, ZERO);
+      for (const k in held) held[k].setMatrixAt(i, ZERO);
+      continue;
+    }
+    n.gait += n.speed * dt * 2.1; n.anim += dt;
+    const amp = Math.min(1, n.speed / 6), sw = Math.sin(n.gait) * (.35 + amp * .65) * (n.speed > .2 ? 1 : 0);
+    const fall = n.alive ? 0 : smooth(0, .6, n.deadT), lean = n.alive ? amp * .22 : 0;
+    const bob = n.alive ? Math.abs(Math.cos(n.gait)) * .07 * amp : 0;
+    mBase.compose(vA.set(n.x, n.y + bob + fall * .18 - smooth(9, 14, n.deadT) * .7, n.z), qA.setFromEuler(eA.set(-fall * Math.PI / 2, n.yaw, 0, 'YXZ')), vS.set(n.scale, n.scale, n.scale));
+    const breathe = Math.sin(n.anim * 2) * .008;
+    setPart(body.torso, i, 0, .9 + breathe, 0, lean);
+    setPart(body.belt, i, 0, .98, 0, lean);
+    setPart(body.head, i, 0, 1.68 + breathe, lean * .7, lean * .5);
+    setPart(body.hair, i, 0, 1.71 + breathe, lean * .7 - .012, lean * .5);
+    setPart(body.legL, i, -.12, .9, 0, sw);
+    setPart(body.legR, i, .12, .9, 0, -sw);
+    const strike = n.windup > 0 ? -2.5 : (n.cd > (WEAPONS[n.weapon].cd * 1.6 - .2) ? -1 : 0);
+    const armR = n.alive ? (strike || sw * .9 - (n.weapon !== 'punhos' ? .35 : 0)) : -.4;
+    setPart(body.armL, i, -.31, 1.43, lean * .4, -sw * .9, -.1);
+    setPart(body.armR, i, .31, 1.43, lean * .4, armR, .1);
+    for (const k in held) {
+      if (k !== n.weapon || !n.alive) { held[k].setMatrixAt(i, ZERO); continue; }
+      // arma presa à mão direita, na ponta do braço
+      const hx = .34, hy = 1.43 - Math.cos(armR) * .56, hz = lean * .4 - Math.sin(armR) * .56;
+      setPart(held[k], i, hx, hy, hz, armR + 1.25);
+    }
+  }
+  for (const k in body) body[k].instanceMatrix.needsUpdate = true;
+  for (const k in held) held[k].instanceMatrix.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- efeitos: pétalas, projéteis, tempestade, estrelas, bruma
+const petals = (() => {
+  const N = 260, pos = new Float32Array(N * 3).fill(-999), col = new Float32Array(N * 3), v = new Float32Array(N * 3), life = new Float32Array(N);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .13, vertexColors: true })); pts.frustumCulled = false; scene.add(pts);
+  let k = 0; const c = new THREE.Color();
+  return {
+    burst(x, y, z, hex, n = 22) {
+      for (let j = 0; j < n; j++, k = (k + 1) % N) {
+        pos.set([x, y, z], k * 3); v.set([(Math.random() - .5) * 4, Math.random() * 3.5, (Math.random() - .5) * 4], k * 3);
+        c.set(hex).offsetHSL((Math.random() - .5) * .06, 0, (Math.random() - .5) * .2); col.set([c.r, c.g, c.b], k * 3); life[k] = .9 + Math.random() * .7;
+      }
+      g.attributes.color.needsUpdate = true;
+    },
+    update(dt) {
+      for (let i = 0; i < N; i++) {
+        if (life[i] <= 0) continue;
+        life[i] -= dt; v[i * 3 + 1] -= 5 * dt;
+        for (let a = 0; a < 3; a++) { v[i * 3 + a] *= 1 - 1.6 * dt; pos[i * 3 + a] += v[i * 3 + a] * dt; }
+        if (life[i] <= 0) pos[i * 3 + 1] = -999;
+      }
+      g.attributes.position.needsUpdate = true;
+    },
+  };
+})();
+
+const shots = [];
+const UP = new THREE.Vector3(0, 1, 0);
+function launch(owner, type, x, y, z, dx, dy, dz, speed, dmg) {
+  const kind = type === 'arco' ? 'flecha' : type, m = itemMesh(kind);
+  m.position.set(x, y, z); scene.add(m);
+  const l = Math.hypot(dx, dy, dz) || 1;
+  shots.push({ owner, kind, m, vx: dx / l * speed, vy: dy / l * speed, vz: dz / l * speed, dmg, t: 0 });
+}
+function updateShots(dt) {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i], p = s.m.position;
+    s.t += dt;
+    let done = false;
+    const steps = Math.ceil(Math.hypot(s.vx, s.vy, s.vz) * dt / .35) || 1, h = dt / steps;
+    for (let k = 0; k < steps && !done; k++) {
+      s.vy -= (s.kind === 'flecha' ? 6 : 11) * h;
+      p.x += s.vx * h; p.y += s.vy * h; p.z += s.vz * h;
+      const victims = s.owner.isPlayer ? tributes : [PL, ...tributes];
+      for (const v of victims) {
+        if (!v.alive || v === s.owner) continue;
+        if (Math.hypot(p.x - v.x, p.z - v.z) < .48 && p.y > v.y - .1 && p.y < v.y + (v.isPlayer && PL.crouch ? 1.25 : 1.9)) {
+          damage(v, s.dmg * (p.y > v.y + 1.5 ? 1.6 : 1), s.owner); done = true; break;
+        }
+      }
+      if (!done && (Math.hypot(p.x, p.z) > LIMIT || p.z > FIELD_Z - .5)) { fieldU.uHit.value = 1; audio.zap(); done = true; }
+      else if (!done && p.y < height(p.x, p.z)) {
+        done = true;
+        if (s.kind !== 'flecha') addPickup(s.kind, p.x, p.z);
+        else if (s.owner.isPlayer && Math.random() < .5) addPickup('flechas', p.x, p.z);
+      }
+    }
+    if (s.kind === 'faca' || s.kind === 'machado') { s.m.rotation.set(0, Math.atan2(s.vx, s.vz) - Math.PI / 2, -s.t * 14); }
+    else s.m.quaternion.setFromUnitVectors(UP, vA.set(s.vx, s.vy, s.vz).normalize());
+    if (done || s.t > 6) { scene.remove(s.m); shots.splice(i, 1); }
+  }
+}
+
+const storm = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 220, 96, 1, true), new THREE.ShaderMaterial({
+  uniforms: { uTime: fogU.uTime }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `${GLSL_NOISE} uniform float uTime; varying vec3 vW;
+    void main(){ float a = atan(vW.z, vW.x) * 40.; float n = pNoise(vec2(a + uTime * .7, vW.y * .12 - uTime * 1.5)) * .6 + pNoise(vec2(a * 2.3, vW.y * .3 - uTime * 2.6)) * .4;
+      float fade = 1. - smoothstep(20., 100., vW.y);
+      gl_FragColor = vec4(mix(vec3(.16, .08, .3), vec3(.75, .45, 1.2), smoothstep(.55, .9, n)), (.2 + .45 * smoothstep(.4, .8, n)) * fade); }`,
+}));
+storm.visible = false; scene.add(storm);
+
+const stars = (() => {
+  const N = 1400, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const a = rng() * 6.283, y = .06 + rng() * .94, r = Math.sqrt(1 - y * y); pos.set([Math.cos(a) * r * 3500, y * 3500, Math.sin(a) * r * 3500], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe8ff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  m.frustumCulled = false; scene.add(m); return m;
+})();
+
+const lanternMat = new THREE.SpriteMaterial({ map: mistTex, color: 0xffb34d, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+const lanterns = [];
+function releaseLanterns(count) {
+  for (let i = 0; i < count; i++) {
+    const sp = new THREE.Sprite(lanternMat), a = Math.random() * 6.283, r = 6 + Math.random() * 28;
+    sp.position.set(Math.cos(a) * r, height(0, 0) + 3 + Math.random() * 10, Math.sin(a) * r); sp.scale.setScalar(2.2);
+    sp.userData = { v: 1.6 + Math.random() * 2, t: 0 }; scene.add(sp); lanterns.push(sp);
+  }
+}
+
+const haze = { on: false, x: 300, z: -80, r: 38, sprites: [] };
+{
+  const mat = new THREE.SpriteMaterial({ map: mistTex, color: 0xff5fae, transparent: true, opacity: .42, depthWrite: false });
+  for (let i = 0; i < 26; i++) { const sp = new THREE.Sprite(mat); sp.visible = false; const a = rng() * 6.283, r = Math.sqrt(rng()) * haze.r; sp.userData = { dx: Math.cos(a) * r, dz: Math.sin(a) * r, dy: 1 + rng() * 6, ph: rng() * 6.28 }; const s = 16 + rng() * 18; sp.scale.set(s, s * .6, 1); scene.add(sp); haze.sprites.push(sp); }
+}
+
+const gifts = [];
+function sendGift() {
+  const a = Math.random() * 6.283, x = P.pos.x + Math.cos(a) * 9, z = P.pos.z + Math.sin(a) * 9;
+  const g = new THREE.Group();
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(.8, .7, .8), goldMat);
+  const balloon = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), new THREE.MeshStandardMaterial({ color: 0x3fd0c9, emissive: 0x1a6a66, roughness: .4 }));
+  balloon.position.y = 2.6; g.add(crate, balloon); g.position.set(x, height(x, z) + 34, z); scene.add(g);
+  gifts.push({ g, x, z });
+  showTip('A plateia gostou de você: um presente está descendo', 6);
+}
+
+// ---------------------------------------------------------------- arma na mão (visão em 1ª pessoa)
+scene.add(camera);
+const view = new THREE.Group(); camera.add(view);
+const viewItems = {};
+for (const w of WORDER) {
+  const g = new THREE.Group();
+  if (w !== 'punhos') g.add(new THREE.Mesh(ITEM_GEO[w], itemMat));
+  const fist = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .3, 3, 8), sunFog(new THREE.MeshStandardMaterial({ color: 0xe3ae85, roughness: .7 })));
+  fist.position.set(.03, -.13, .08); fist.rotation.x = 1.0; g.add(fist);
+  g.visible = false; view.add(g); viewItems[w] = g;
+}
+function updateView(dt) {
+  view.visible = G.on && !G.dead && !G.over;
+  for (const w of WORDER) viewItems[w].visible = w === PL.weapon;
+  PL.swing = Math.max(0, PL.swing - dt / .32);
+  const k = Math.sin((1 - PL.swing) * Math.PI) * (PL.swing > 0 ? 1 : 0), bob = Math.sin(P.bob) * .012 * Math.min(1, P.hs / 5);
+  const aim = PL.aim ? 1 : 0;
+  view.position.set(.34 - k * .28 - aim * .06, -.3 + bob + Math.abs(bob) * .5 + aim * .09 - k * .05, -.62 - k * .25 + aim * .14);
+  view.rotation.set(-.25 - k * 1.5 + aim * .65, -.25 + k * .6, -.15 + k * .5);
+  if (PL.weapon === 'arco') view.rotation.set(0, -.1, -.12), view.position.set(.2 - aim * .12, -.16 + bob, -.7 + aim * .1);
+}
+
+// ---------------------------------------------------------------- avisos, placar e nomes
+const feedEl = $('feed'), aliveEl = $('alive'), killsEl = $('kills'), hpEl = $('hp'), weaponEl = $('weapon'), promptEl = $('prompt'), phaseEl = $('phase'), hurtEl = $('hurt'), hitEl = $('hit'), tagsEl = $('tags');
+const radar = $('radar').getContext('2d');
+const aliveNPCs = () => tributes.reduce((s, n) => s + (n.alive ? 1 : 0), 0);
+const aliveTotal = () => aliveNPCs() + (PL.alive ? 1 : 0);
+function announce(text) {
+  const d = document.createElement('div'); d.textContent = text; feedEl.prepend(d);
+  while (feedEl.children.length > 5) feedEl.lastChild.remove();
+  setTimeout(() => d.remove(), 9000);
+}
+function banner(title, sub, ms = 4500) {
+  const b = $('banner'); b.innerHTML = `<b>${title}</b><span>${sub}</span>`; b.hidden = false;
+  clearTimeout(banner.t); banner.t = setTimeout(() => { b.hidden = true; }, ms);
+}
+const tags = [...Array(7)].map(() => { const d = document.createElement('div'); d.className = 'tag'; d.hidden = true; d.innerHTML = '<b></b><span></span><i><u></u></i>'; tagsEl.appendChild(d); return d; });
+function updateTags() {
+  let used = 0;
+  camera.getWorldDirection(vS);
+  const list = [];
+  for (const n of tributes) {
+    if (!n.alive) continue;
+    const dx = n.x - camera.position.x, dy = n.y + 1.2 - camera.position.y, dz = n.z - camera.position.z, d = Math.hypot(dx, dy, dz);
+    const look = (dx * vS.x + dy * vS.y + dz * vS.z) / d;
+    if (d < 14 && look > .5 || d < 60 && look > .995) list.push([d, n]);
+  }
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [, n] of list) {
+    if (used >= tags.length) break;
+    vA.set(n.x, n.y + 2.15, n.z).project(camera);
+    if (vA.z > 1 || Math.abs(vA.x) > 1 || Math.abs(vA.y) > 1) continue;
+    const el = tags[used++]; el.hidden = false;
+    el.style.transform = `translate(-50%, -100%) translate(${(vA.x * .5 + .5) * innerWidth}px, ${(-vA.y * .5 + .5) * innerHeight}px)`;
+    el.children[0].textContent = n.name + (n.ally ? ' · aliança' : '');
+    el.children[1].textContent = `Vila ${VILLAGES[n.village][0]}`;
+    el.children[2].firstChild.style.width = `${Math.max(0, n.hp)}%`;
+    el.style.borderColor = VILLAGES[n.village][1];
+  }
+  for (; used < tags.length; used++) tags[used].hidden = true;
+}
+function drawRadar() {
+  const S = 140, c = S / 2, range = 140, k = c / range, co = Math.cos(P.yaw), si = Math.sin(P.yaw);
+  const map = (x, z) => { const dx = x - P.pos.x, dz = z - P.pos.z; return [c + (dx * co - dz * si) * k, c + (dx * si + dz * co) * k]; };
+  radar.clearRect(0, 0, S, S);
+  radar.save(); radar.beginPath(); radar.arc(c, c, c - 1, 0, 7); radar.fillStyle = 'rgba(29,22,34,.55)'; radar.fill(); radar.clip();
+  if (G.stormR < LIMIT) { const [x, y] = map(0, 0); radar.beginPath(); radar.arc(x, y, G.stormR * k, 0, 7); radar.strokeStyle = '#c28bff'; radar.lineWidth = 2; radar.stroke(); }
+  const dot = (x, z, col, r) => { const [a, b] = map(x, z); radar.beginPath(); radar.arc(a, b, r, 0, 7); radar.fillStyle = col; radar.fill(); };
+  for (const n of tributes) if (n.alive && (n.ally || Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 30 || n.speed > 6 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 70)) dot(n.x, n.z, n.ally ? '#7ee8a8' : '#ff6b7a', 3);
+  for (const g of gifts) dot(g.x, g.z, '#3fd0c9', 4);
+  // marco central preso à borda quando distante
+  let [mx, my] = map(0, 0); const dd = Math.hypot(mx - c, my - c); if (dd > c - 8) { mx = c + (mx - c) / dd * (c - 8); my = c + (my - c) / dd * (c - 8); }
+  radar.fillStyle = '#f2c76b'; radar.fillRect(mx - 3.5, my - 3.5, 7, 7);
+  radar.fillStyle = '#fff7ee'; radar.beginPath(); radar.moveTo(c, c - 6); radar.lineTo(c + 4, c + 4); radar.lineTo(c - 4, c + 4); radar.fill();
+  radar.restore();
+}
+
+// ---------------------------------------------------------------- dano, morte e fim
+function damage(v, amount, by, silent) {
+  if (!v.alive || G.over) return;
+  if (v.isPlayer) {
+    if (G.god) return;
+    v.hp -= amount;
+    if (!silent) { G.flash = 1; G.shake = Math.min(.5, G.shake + amount * .012); audio.hurt(); }
+    if (by && !by.isPlayer && by.ally) by.ally = false;
+    if (v.hp <= 0) { v.hp = 0; playerDies(by); }
+    return;
+  }
+  if (by && !by.isPlayer) {   // o diretor segura (ou acelera) as lutas entre os outros para a partida durar
+    const spare = aliveTotal() - interp(TARGET, G.M);
+    amount *= spare < -1 ? .04 : spare < 1 ? .18 : .55;
+  }
+  v.hp -= amount;
+  if (by && by.isPlayer) {
+    v.hostile = true; G.quiet = 0;
+    if (v.ally) { v.ally = false; announce(`${v.name} desfez a aliança`); }
+    hitEl.style.opacity = 1; setTimeout(() => { hitEl.style.opacity = 0; }, 120);
+  }
+  if (!silent) {
+    petals.burst(v.x, v.y + 1.25, v.z, '#e5233f');
+    if (Math.hypot(v.x - P.pos.x, v.z - P.pos.z) < 30) audio.hit();
+    if (by && by !== v) { v.target = by; v.state = v.hp < 35 && v.courage < .75 ? 'flee' : 'fight'; v.think = .5; }
+  }
+  if (v.hp <= 0) kill(v, by);
+}
+function kill(n, by, how) {
+  if (!n.alive) return;
+  n.alive = false; n.hp = 0; n.deadT = 0; n.speed = 0;
+  if (n.weapon !== 'punhos') addPickup(n.weapon, n.x + .7, n.z);
+  G.fallen.push(n);
+  const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z);
+  audio.bell(d);
+  const who = by ? (by.isPlayer ? 'por você' : `por ${by.name}`) : (how || 'pela arena');
+  announce(`${n.name} (${VILLAGES[n.village][0]}) caiu ${who} · restam ${aliveTotal()}`);
+  if (by && by.isPlayer) { G.kills++; G.show += .34; }
+  if (n.ally) { n.ally = false; showTip(`${n.name}, sua aliada, caiu`, 5); }
+  checkEnd();
+}
+function checkEnd() {
+  if (G.over) return;
+  const npcs = aliveNPCs();
+  if (PL.alive && npcs === 0) { G.winner = PL; finish(); }
+  else if (!PL.alive && npcs <= 1) { G.winner = tributes.find((n) => n.alive) || null; finish(); }
+}
+const clockStats = () => `${Math.floor(G.M / 60)} min ${String(Math.floor(G.M % 60)).padStart(2, '0')} s de arena · ${fmtKm(P.dist)} km · ${G.kills} ${G.kills === 1 ? 'abate' : 'abates'}`;
+function showEnd(eyebrow, title, text, watch) {
+  $('endEyebrow').textContent = eyebrow; $('endTitle').innerHTML = title; $('endText').textContent = text;
+  $('watchBtn').hidden = !watch; $('end').hidden = false; $('touch').hidden = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+function playerDies(by) {
+  PL.alive = false; G.dead = true; PL.aim = false;
+  G.place = aliveNPCs() + 1; audio.bell(0);
+  announce(`${HERO} caiu${by ? ' por ' + by.name : ''}`);
+  for (const n of tributes) if (n.target === PL) n.target = null;
+  if (aliveNPCs() <= 1) return checkEnd();
+  showEnd(`você caiu em ${G.place}º de 48`, 'Fim da<br><em>linha</em>', `${by ? `${by.name}, da Vila ${VILLAGES[by.village][0]}, levou a melhor.` : 'A arena venceu você.'} ${clockStats()}.`, true);
+}
+function finish() {
+  G.over = true; G.spectate = null; audio.anthem();
+  if (G.winner === PL) {
+    const extra = [...G.achievements]; if (G.kills === 0) extra.push('Mãos limpas');
+    showEnd('último sobrevivente da arena', 'Você<br><em>venceu</em>', `${HERO}, da Vila Candeia, é quem sai vivo. ${clockStats()}.${extra.length ? ' Conquistas: ' + extra.join(', ') + '.' : ''}`, false);
+    releaseLanterns(60);
+  } else {
+    const w = G.winner;
+    showEnd(`você caiu em ${G.place}º de 48`, w ? `${w.name}<br><em>venceu</em>` : 'Ninguém<br><em>venceu</em>', w ? `O último sobrevivente é da Vila ${VILLAGES[w.village][0]}. ${clockStats()}.` : clockStats(), false);
+  }
+}
+
+// ---------------------------------------------------------------- ações do jogador
+function selectWeapon(w) {
+  if (w !== 'punhos' && !PL.inv[w]) return;
+  PL.weapon = w; PL.aim = false; PL.swing = 0;
+}
+function cycleWeapon(dir) {
+  let i = WORDER.indexOf(PL.weapon);
+  for (let k = 0; k < WORDER.length; k++) { i = (i + dir + WORDER.length) % WORDER.length; if (WORDER[i] === 'punhos' || PL.inv[WORDER[i]]) break; }
+  selectWeapon(WORDER[i]);
+}
+const canAct = () => G.on && !G.dead && !G.over && !paused && countdown <= 0;
+function attack() {
+  if (!canAct() || PL.cd > 0) return;
+  if (PL.weapon === 'arco') return throwWeapon();
+  const w = WEAPONS[PL.weapon];
+  PL.cd = w.cd; PL.swing = 1; P.stamina = Math.max(0, P.stamina - .05); audio.swing();
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+  let best = null, bd = 1e9;
+  for (const n of tributes) {
+    if (!n.alive) continue;
+    const dx = n.x - P.pos.x, dz = n.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d > w.range + .35 || Math.abs(n.y - PL.y) > 1.8 || (dx * fx + dz * fz) / (d || 1) < .55) continue;
+    if (d < bd) { bd = d; best = n; }
+  }
+  if (!best) return;
+  const sneak = best.target !== PL && PL.crouch;   // golpe de surpresa
+  damage(best, w.dmg * (sneak ? 2 : 1) * (P.exhausted ? .65 : 1), PL);
+  if (best.alive) { best.x += fx * .7; best.z += fz * .7; }
+}
+function throwWeapon() {
+  if (!canAct() || PL.cd > 0) return;
+  const t = PL.weapon;
+  if (t === 'punhos') return showTip('Você precisa de uma arma para arremessar');
+  if (t === 'arco') { if (PL.arrows <= 0) return showTip('Sem flechas'); PL.arrows--; audio.bow(); }
+  else { if (!PL.inv[t]) return; PL.inv[t]--; audio.swing(); }
+  const w = WEAPONS[t];
+  camera.getWorldDirection(vS);
+  launch(PL, t, camera.position.x + vS.x * .6, camera.position.y + vS.y * .6 - .1, camera.position.z + vS.z * .6, vS.x, vS.y + .035, vS.z, w.throwSpeed, w.throwDmg);
+  PL.cd = w.cd; PL.swing = 1; P.stamina = Math.max(0, P.stamina - .05);
+  if (t !== 'arco' && !PL.inv[t]) selectWeapon(WORDER.slice().reverse().find((x) => x === 'punhos' || PL.inv[x]));
+}
+function heal() {
+  if (!canAct()) return;
+  if (!PL.meds) return showTip('Você não tem bandagens');
+  if (PL.hp >= 100) return showTip('Sua vida já está cheia');
+  PL.meds--; PL.hp = Math.min(100, PL.hp + 45); audio.step(1.2, true); showTip('Ferimentos cuidados');
+}
+function dodge() {
+  if (!canAct() || PL.dodge > -.5 || P.stamina < .15) return;
+  PL.dodge = .22; P.stamina -= .15; audio.swing();
+}
+function nearestPickup() {
+  let best = null, bd = 2.4;
+  for (const p of pickups) { const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+const ITEM_NAME = { faca: 'faca', machado: 'machado', lanca: 'lança', arco: 'arco', flechas: 'flechas', pao: 'pão', bandagem: 'bandagem' };
+function allyCandidate() {
+  if (G.ally) return null;
+  const n = tributes[44];   // Lia, da mesma vila
+  return n.alive && !n.hostile && aliveTotal() > 4 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 4 ? n : null;
+}
+function interact() {
+  if (!canAct()) return;
+  const a = allyCandidate();
+  if (a) { a.ally = true; a.target = null; G.ally = a; G.achievements.add('Ninguém solta a mão'); return showTip(`${a.name} entrou numa aliança com você`, 5); }
+  const p = nearestPickup();
+  if (!p) return;
+  const t = p.type;
+  if (t === 'pao') { if (PL.hp >= 100) return showTip('Você não está com fome agora'); PL.hp = Math.min(100, PL.hp + 20); P.stamina = 1; }
+  else if (t === 'bandagem') PL.meds++;
+  else if (t === 'flechas') PL.arrows += 5;
+  else { const better = RANK[t] > RANK[PL.weapon]; PL.inv[t]++; if (t === 'arco') PL.arrows += 6; if (better) selectWeapon(t); }
+  takePickup(p); audio.pick(); showTip(`Pegou: ${ITEM_NAME[t]}`, 2);
+}
+
+// ---------------------------------------------------------------- inteligência dos tributos
+const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const nightF = () => smooth(2, -6, sunElevation(gameMin));
+function hostileTo(n, e) {
+  if (e === n || !e.alive) return false;
+  if (n.ally) return !e.isPlayer && (e.target === PL || e.target === n || e.hostile);
+  if (e.isPlayer) return true;
+  if (e.ally) return !n.pack || aliveTotal() < 40;
+  return !(n.pack && e.pack && aliveTotal() > 12);
+}
+function canSee(n, e) {
+  const d = dist2d(n, e), dark = 1 - nightF() * .55;
+  let range = 34 * dark;
+  if (e.isPlayer) {
+    if (G.M < 6) return false;
+    if (PL.crouch) range *= P.hs < .5 ? .25 : .45;
+    else if (P.hs > 7) range = Math.max(range, 30);
+  }
+  if (d > range) return false;
+  if (d < 6 * (e.isPlayer && PL.crouch ? .5 : 1)) return true;
+  if (e.speed > 6 || e.isPlayer && P.hs > 7) return true;   // barulho de corrida
+  return (Math.sin(n.yaw) * (e.x - n.x) + Math.cos(n.yaw) * (e.z - n.z)) / d > .1;
+}
+const showdown = () => G.M > 1000 || (G.M > 400 && aliveTotal() <= 3);   // no confronto final ninguém consegue se esconder
+const power = (e) => (e.hp / 100) * (1 + RANK[e.weapon] * .35) * (e.isPlayer ? 1.1 : .6 + e.skill);
+function goTo(n, x, z, speed) { n.tx = x; n.tz = z; n.want = speed; }
+function think(n) {
+  const center = Math.hypot(n.x, n.z);
+  if (center > G.stormR - 8) { n.state = 'move'; n.target = null; const k = Math.max(0, G.stormR - 25) / (center || 1); return goTo(n, n.x * k, n.z * k, 6.5); }
+  if (haze.on) {
+    const dx = n.x - haze.x, dz = n.z - haze.z, d = Math.hypot(dx, dz) || 1;
+    if (d < haze.r + 6) { n.state = 'move'; n.target = null; return goTo(n, n.x + dx / d * 30, n.z + dz / d * 30, 6.5); }
+  }
+  let enemy = null, bd = 1e9;
+  for (const e of [PL, ...tributes]) {
+    if (!hostileTo(n, e)) continue;
+    const d = dist2d(n, e) * (e.isPlayer ? .9 : 1);
+    if (e.isPlayer && G.M < 30 && d > 3.5 && !n.hostile) continue;
+    if (d < bd && (showdown() || canSee(n, e))) { bd = d; enemy = e; }
+  }
+  // corrida inicial atrás de armas
+  if (n.rush && n.weapon === 'punhos' && G.M < 45 && !(enemy && bd < 3.5)) {
+    let p = null, pd = 1e9;
+    for (const q of pickups) if (RANK[q.type] !== undefined) { const d = dist2d(n, q); if (d < pd) { pd = d; p = q; } }
+    if (p) { n.state = 'move'; n.target = null; return goTo(n, p.x, p.z, 7.5); }
+  }
+  if (n.ally) {
+    if (enemy && dist2d(enemy, PL) < 16) { n.state = 'fight'; n.target = enemy; return; }
+    n.state = 'move'; n.target = null;
+    const d = dist2d(n, PL); return goTo(n, P.pos.x + Math.sin(P.yaw) * 1.5 + 1.5, P.pos.z + Math.cos(P.yaw) * 1.5, d > 3 ? (d > 9 ? 9 : 5) : 0);
+  }
+  if (enemy) {
+    n.target = enemy;
+    const stronger = power(n) * (.7 + n.aggr) > power(enemy) * .9;
+    const opening = G.M < 6 || (!n.rush && G.M < 90);
+    if (n.hp < 32 && bd > 2.5 && n.courage < .85 && !showdown()) n.state = 'flee';
+    else if (opening && bd > 4) n.state = 'flee';
+    else if (stronger && n.aggr > .3 || bd < 4 || G.M > 900 || showdown()) n.state = 'fight';
+    else n.state = bd < 18 ? 'flee' : 'move';
+    if (n.state !== 'move') return;
+  }
+  n.target = null;
+  // saqueia o que estiver por perto
+  for (const q of pickups) if (RANK[q.type] > RANK[n.weapon] && dist2d(n, q) < (n.weapon === 'punhos' ? 70 : 20)) { n.state = 'move'; return goTo(n, q.x, q.z, 4.5); }
+  if (G.M < 40 && !n.rush) { const k = 1 + 120 / (center || 1); n.state = 'move'; return goTo(n, n.x * k, n.z * k, 7); }
+  if (nightF() > .6 && !n.pack) { n.state = 'hide'; return goTo(n, n.x, n.z, 0); }
+  if (n.pack) {
+    const leader = tributes.find((t) => t.pack && t.alive);
+    if (leader && leader !== n) { n.state = 'move'; return goTo(n, leader.x + ((n.i % 4) - 1.5) * 2.5, leader.z + (Math.floor(n.i / 4) - 1) * 3, dist2d(n, leader) > 12 ? 7 : 3.5); }
+    if (G.M > 100 && G.quiet > 40 && grng() < .5) { n.state = 'move'; return goTo(n, P.pos.x + (grng() - .5) * 60, P.pos.z + (grng() - .5) * 60, 4); }
+  }
+  if (n.state !== 'move' || Math.hypot(n.tx - n.x, n.tz - n.z) < 3) {
+    const a = grng() * 6.283, r = G.M > 850 ? grng() * 20 : 30 + grng() * 190;
+    n.state = 'move'; goTo(n, Math.cos(a) * r, Math.sin(a) * r * .85, grng() < .2 ? 5.5 : 2.4);
+  }
+}
+const blocked = (x, z) => height(x, z) < WATER - .9 || z > CLIFF_Z - 6 || Math.hypot(x, z) > LIMIT - 6 || poison.some((p) => Math.hypot(p.x - x, p.z - z) < p.r);
+function updateNPC(n, dt) {
+  n.think -= dt; n.cd -= dt; n.detour -= dt;
+  if (n.think <= 0) { n.think = .3 + grng() * .3; think(n); }
+  const w = WEAPONS[n.weapon], t = n.target;
+  let speed = n.want || 0;
+  if (t && (!t.alive)) { n.target = null; n.state = 'idle'; n.think = 0; }
+  if (n.state === 'fight' && n.target) {
+    const d = dist2d(n, n.target), ranged = n.weapon === 'arco' && n.arrows > 0 && d > 7 && d < 34;
+    if (ranged) {
+      speed = 0; n.yaw = Math.atan2(t.x - n.x, t.z - n.z);
+      if (n.cd <= 0) {
+        n.cd = 2.2 + grng(); n.arrows--;
+        const err = (1.15 - n.skill) * d * .09, fly = d / 40;
+        launch(n, 'arco', n.x, n.y + 1.45, n.z, t.x - n.x + (grng() - .5) * err, t.y + 1.1 - n.y - 1.45 + 3 * fly * fly + (grng() - .5) * err * .4, t.z - n.z + (grng() - .5) * err, 40, t.isPlayer ? 17 : 24);
+        if (d < 40) audio.bow();
+      }
+    } else {
+      n.tx = t.x; n.tz = t.z; speed = d > w.range * .8 ? 4.6 + n.skill * 2 : 0;
+      if (d <= w.range + .2) {
+        n.yaw = Math.atan2(t.x - n.x, t.z - n.z);
+        if (n.cd <= 0 && n.windup <= 0 && G.M > 2 && (!t.isPlayer || G.M - G.lastSwing > .7)) { n.windup = .42; if (t.isPlayer) G.lastSwing = G.M; }
+      }
+    }
+  } else if (n.state === 'flee' && n.target) {
+    n.tx = n.x * 2 - t.x; n.tz = n.z * 2 - t.z; speed = 6.4;
+    if (dist2d(n, t) > 34) { n.state = 'idle'; n.target = null; n.think = 0; }
+  }
+  if (n.windup > 0) {
+    n.windup -= dt; speed *= .25;
+    if (n.windup <= 0) {
+      n.cd = w.cd * 1.6;
+      const v = n.target;
+      if (v && v.alive && dist2d(n, v) <= w.range + .45 && Math.abs(v.y - n.y) < 1.8) {
+        if (v.isPlayer || n.skill + grng() > .5) damage(v, w.dmg * (v.isPlayer ? .42 : 1) * (.75 + n.skill * .5), n);
+      }
+    }
+  }
+  const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz);
+  if (d < .6) speed = 0;
+  if (speed > 0) {
+    let a = Math.atan2(dx, dz);
+    if (n.detour > 0) a += n.turn;
+    else if (blocked(n.x + Math.sin(a) * 3, n.z + Math.cos(a) * 3)) { n.turn = blocked(n.x + Math.sin(a + 1.4) * 3, n.z + Math.cos(a + 1.4) * 3) ? -1.4 : 1.4; n.detour = .9; a += n.turn; }
+    n.yaw = a;
+    const before = { x: n.x, z: n.z };
+    n.x += Math.sin(a) * speed * dt; n.z += Math.cos(a) * speed * dt;
+    collide(n);
+    if (n.z > CLIFF_Z - 4) n.z = CLIFF_Z - 4;
+    if (Math.hypot(n.x - before.x, n.z - before.z) < speed * dt * .35 && n.detour <= 0) { n.turn = grng() < .5 ? 1.5 : -1.5; n.detour = .6; }
+  }
+  n.speed = speed;
+  n.y = Math.max(height(n.x, n.z), WATER - 1.1);
+  if (n.weapon === 'punhos' || speed > 0) {
+    for (const q of pickups) {
+      if (dist2d(n, q) > 1.4) continue;
+      if (RANK[q.type] > RANK[n.weapon]) { if (n.weapon !== 'punhos') addPickup(n.weapon, n.x + 1.6, n.z); n.weapon = q.type; if (q.type === 'arco') n.arrows = 8; takePickup(q); }
+      else if ((q.type === 'bandagem' || q.type === 'pao') && n.hp < 60) { n.hp += 35; takePickup(q); }
+      break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- diretor da partida
+function director(dt) {
+  G.M += dt; G.sec += dt; G.quiet += dt;
+  gameMin = interp(PHASES, G.M);
+  if (PL.alive && tributes.some((n) => n.alive && n.state === 'fight' && n.target === PL)) G.quiet = 0;
+
+  // tempestade: fecha no fim para forçar o confronto
+  G.stormR = G.M < 560 ? 900 : interp([[560, 480], [780, 260], [900, 110], [1050, 30], [1200, 9]], G.M);
+  storm.visible = G.stormR < LIMIT; storm.scale.set(G.stormR, 1, G.stormR);
+  if (G.sec >= 1) {
+    G.sec -= 1;
+    for (const n of tributes) if (n.alive && Math.hypot(n.x, n.z) > G.stormR) damage(n, 4, null, true);
+    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { damage(PL, 4, null, true); G.flash = .6; showTip('A tempestade está te alcançando: vá para o centro', 1.5); }
+    // mortes longe da sua vista mantêm o ritmo dos jogos
+    const extra = aliveTotal() - interp(TARGET, G.M);
+    if (extra >= 1 && G.M > 8 && grng() < Math.min(.8, extra * .12)) {
+      const far = tributes.filter((n) => n.alive && !n.ally && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) > 70);
+      if (far.length > 1) {
+        far.sort((a, b) => power(a) + grng() * 1.2 - power(b) - grng() * 1.2);
+        const loser = far[0];
+        let near = null, nd = 1e9; for (const o of far.slice(1)) { const d = dist2d(o, loser); if (d < nd && hostileTo(o, loser)) { nd = d; near = o; } }
+        kill(loser, near, 'por um bicho da noite');
+      }
+    }
+    // presentes da plateia
+    if (PL.alive && PL.hp < 40) G.show += .006;
+    if (G.show >= 1 && PL.alive) { G.show -= 1; sendGift(); }
+    // ninguém pode ficar parado demais
+    if (PL.alive && G.quiet > 75 && G.M > 130 && aliveNPCs() > 0) {
+      G.quiet = 20;
+      const pool = tributes.filter((n) => n.alive && !n.ally).sort((a, b) => dist2d(a, PL) - dist2d(b, PL));
+      const n = pool[0];
+      if (n) {
+        if (dist2d(n, PL) > 90) { const a = grng() * 6.283; const x = P.pos.x + Math.cos(a) * 55, z = P.pos.z + Math.sin(a) * 55; if (!blocked(x, z)) { n.x = x; n.z = z; } }
+        n.state = 'move'; goTo(n, P.pos.x, P.pos.z, 4.5); n.think = 12;
+        showTip('Algo se mexe no capim. Alguém está vindo', 4);
+      }
+    }
+  }
+
+  if (G.ally && G.ally.ally && aliveTotal() <= 4) {
+    const a = G.ally; a.ally = false; a.hostile = false; a.state = 'move'; a.think = 25; goTo(a, -a.x - 60, -a.z, 7);
+    banner(`${a.name} vai embora`, '“Só um sai daqui. Não quero que seja uma de nós a decidir isso.”', 6000);
+  }
+
+  // anoitecer: homenagem aos caídos
+  if (G.dusk === 0 && G.M > 455) {
+    G.dusk = 1; audio.anthem(); releaseLanterns(Math.min(60, G.fallen.length));
+    $('memorialList').textContent = G.fallen.map((n) => `${n.name} · ${VILLAGES[n.village][0]}`).join('\n');
+    $('memorial').hidden = false; setTimeout(() => { $('memorial').hidden = true; }, 14000);
+  }
+  // noite: bruma rosada
+  if (!haze.on && G.M > 540 && G.M < 800) { haze.on = true; haze.x = 280; haze.z = -90; banner('A bruma', 'Uma névoa rosada desce da montanha. Não respire.'); }
+  if (haze.on) {
+    const dx = P.pos.x - haze.x, dz = P.pos.z - haze.z, d = Math.hypot(dx, dz) || 1;
+    haze.x += dx / d * 1.7 * dt; haze.z += dz / d * 1.7 * dt;
+    for (const s of haze.sprites) { const u = s.userData, x = haze.x + u.dx + Math.sin(G.M * .3 + u.ph) * 4, z = haze.z + u.dz; s.visible = true; s.position.set(x, height(x, z) + u.dy, z); }
+    if (PL.alive && d < haze.r) { damage(PL, 3.2 * dt, null, true); P.poison = Math.min(1, P.poison + 1.1 * dt); if (PL.hp < 1) PL.hp = 0; }
+    if (aliveTotal() > interp(TARGET, G.M)) for (const n of tributes) if (n.alive && Math.hypot(n.x - haze.x, n.z - haze.z) < haze.r) damage(n, 3 * dt, null, true);
+    if (G.M > 800) { haze.on = false; haze.sprites.forEach((s) => { s.visible = false; }); }
+  }
+  if (G.stage !== 1 && G.M > 110) { G.stage = 1; banner('A caçada', 'O banho de sangue acabou. Sobreviva ao resto.'); }
+  if (G.stage === 1 && G.M > 560) { G.stage = 2; banner('A tempestade', 'A borda da arena começou a se fechar.'); audio.thunder(); }
+  if (G.stage === 2 && G.M > 900) { G.stage = 3; banner('Última alvorada', 'Só um verá o sol nascer inteiro.'); audio.thunder(); }
+  if (G.stage === 3) G.shake = Math.max(G.shake, .03);
+}
+
+function updateEffects(dt) {
+  petals.update(dt);
+  for (const p of pickups) if (Math.abs(p.x - camera.position.x) < 70 && Math.abs(p.z - camera.position.z) < 70) p.m.rotation.y += dt * 1.4;
+  for (let i = lanterns.length - 1; i >= 0; i--) { const l = lanterns[i]; l.userData.t += dt; l.position.y += l.userData.v * dt; l.position.x += Math.sin(l.userData.t * .5 + i) * dt; if (l.userData.t > 40) { scene.remove(l); lanterns.splice(i, 1); } }
+  for (let i = gifts.length - 1; i >= 0; i--) {
+    const g = gifts[i];
+    g.g.position.y -= 4.5 * dt; g.g.rotation.y += dt;
+    if (g.g.position.y <= height(g.x, g.z) + .5) {
+      scene.remove(g.g); gifts.splice(i, 1);
+      addPickup('bandagem', g.x, g.z); addPickup(PL.inv.machado ? 'arco' : 'machado', g.x + 1.3, g.z); addPickup('pao', g.x - 1.3, g.z);
+    }
+  }
+  const nf = nightF();
+  stars.material.opacity = nf * .9; stars.position.copy(camera.position);
+  ringMat.opacity = .35 + .2 * Math.sin(fogU.uTime.value * 3) + nf * .2;
+}
+
+let uiAcc = 0;
+function updateGameUI(dt) {
+  G.flash = Math.max(0, G.flash - dt * 1.8);
+  hurtEl.style.opacity = Math.max(G.flash, PL.alive && PL.hp < 30 ? .35 + .15 * Math.sin(fogU.uTime.value * 6) : 0).toFixed(3);
+  updateTags();
+  uiAcc += dt; if (uiAcc < .12) return; uiAcc = 0;
+  aliveEl.innerHTML = `${aliveTotal()} <small>vivos</small>`;
+  killsEl.textContent = `${G.kills} ${G.kills === 1 ? 'abate' : 'abates'}`;
+  hpEl.style.transform = `scaleX(${(PL.hp / 100).toFixed(3)})`; hpEl.classList.toggle('low', PL.hp < 35);
+  const t = PL.weapon;
+  weaponEl.textContent = `${WEAPONS[t].nome}${t === 'arco' ? ` · ${PL.arrows} flechas` : t !== 'punhos' ? ` × ${PL.inv[t]}` : ''}${PL.meds ? ` · bandagens ${PL.meds}` : ''}${PL.crouch ? ' · agachado' : ''}`;
+  const a = canAct() && allyCandidate(), p = canAct() && !a && nearestPickup();
+  promptEl.textContent = a ? `${isTouch ? 'Pegar' : 'E'}: aliar-se a ${a.name}` : p ? `${isTouch ? 'Pegar' : 'E'}: pegar ${ITEM_NAME[p.type]}` : '';
+  drawRadar();
+}
+
+function updateGame(dt) {
+  PL.cd -= dt; PL.dodge -= dt;
+  if (countdown <= 0) {
+    director(dt);
+    for (const n of tributes) if (n.alive) updateNPC(n, dt);
+    updateShots(dt);
+  }
+  updateEffects(dt);
+}
+
+// câmera de espectador: acompanha quem ainda está vivo
+const specPos = new THREE.Vector3();
+function spectate(dt) {
+  G.spectT -= dt;
+  if (!G.spectate?.alive || G.spectT <= 0) {
+    const list = tributes.filter((n) => n.alive);
+    G.spectate = list.find((n) => n.state === 'fight' && n !== G.spectate) || list[Math.floor(Math.random() * list.length)]; G.spectT = 9;
+  }
+  const n = G.spectate; if (!n) return;
+  const a = fogU.uTime.value * .15;
+  specPos.set(n.x + Math.cos(a) * 11, n.y + 6, n.z + Math.sin(a) * 11);
+  specPos.y = Math.max(specPos.y, height(specPos.x, specPos.z) + 3);
+  if (camera.position.distanceTo(specPos) > 60) camera.position.copy(specPos); else camera.position.lerp(specPos, 1 - Math.exp(-3 * dt));
+  camera.lookAt(n.x, n.y + 1.1, n.z);
+  P.pos.set(n.x, n.y + EYE, n.z);   // o mundo ao redor (capim, sombras) segue quem está em cena
+  $('specInfo').textContent = `assistindo ${n.name} · Vila ${VILLAGES[n.village][0]} · ${aliveNPCs()} vivos`;
+}
+
+// ---------------------------------------------------------------- controles
+canvas.addEventListener('mousedown', (e) => {
+  if (!started || isTouch || (!noLock && document.pointerLockElement !== canvas)) return;
+  if (e.button === 0) attack();
+  if (e.button === 2 && canAct() && PL.weapon !== 'punhos') PL.aim = true;
+});
+addEventListener('mouseup', (e) => { if (e.button === 2 && PL.aim) { PL.aim = false; throwWeapon(); } });
+addEventListener('contextmenu', (e) => { if (started) e.preventDefault(); });
+addEventListener('wheel', (e) => { if (canAct() && Math.abs(e.deltaY) > 4) cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+addEventListener('keydown', (e) => {
+  if (!started || e.repeat) return;
+  if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyF') heal();
+  if (e.code === 'KeyQ') dodge();
+  if (e.code === 'KeyC') PL.crouch = !PL.crouch;
+  const n = /^Digit([1-5])$/.exec(e.code); if (n) selectWeapon(WORDER[n[1] - 1]);
+  if (DEBUG) {
+    if (e.code === 'KeyT') G.M += 60;
+    if (e.code === 'KeyG') { G.god = !G.god; showTip(G.god ? 'invulnerável' : 'vulnerável'); }
+    if (e.code === 'KeyK') { const l = tributes.filter((n) => n.alive); if (l.length) kill(l[Math.floor(Math.random() * l.length)], null); }
+  }
+});
+for (const [id, fn] of [['bHit', attack], ['bThrow', throwWeapon], ['bUse', interact], ['bHeal', heal], ['bNext', () => cycleWeapon(1)], ['bDodge', dodge], ['bCrouch', () => { PL.crouch = !PL.crouch; }]])
+  $(id).addEventListener('touchstart', (e) => { fn(); e.preventDefault(); }, { passive: false });
+$('againBtn').addEventListener('click', () => location.reload());
+$('watchBtn').addEventListener('click', () => { $('end').hidden = true; $('spec').hidden = false; hud.classList.add('watching'); G.watching = true; });
+$('skipBtn').addEventListener('click', () => {
+  // resolve o resto da arena de uma vez
+  const l = tributes.filter((n) => n.alive);
+  while (l.length > 1) { l.sort((a, b) => power(a) + Math.random() - power(b) - Math.random()); kill(l.shift(), l[0]); }
+  checkEnd();
+});
+if (DEBUG) window.__arena = { G, PL, P, tributes, pickups, shots, attack, throwWeapon, interact, kill, damage, selectWeapon, begin: () => begin(), skip: (s) => { countdown = 0; for (let t = 0; t < s && !G.over; t += .1) updateGame(.1); } };
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+let pr = PR, perfAcc = 0, perfFrames = 0;
+function adaptResolution(rawDt) {
+  perfAcc += rawDt; perfFrames++;
+  if (perfAcc < 1.5) return;
+  const avg = perfAcc / perfFrames; perfAcc = 0; perfFrames = 0;
+  let next = pr;
+  if (avg > 1 / 26) next = Math.max(.7, pr - .15);
+  else if (avg < 1 / 40) next = Math.min(PR, pr + .1);
+  if (Math.abs(next - pr) > .01) {
+    pr = next;
+    renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
+    renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  }
+}
+function frame() {
+  const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05);
+  if (rawDt < .5) adaptResolution(rawDt);
+  const t = (fogU.uTime.value += dt);
+  const live = started && !paused;
+  const el = updateSun();
+  crystal.rotation.y = t * .5; crystal.position.y = height(0, 0) + 5.4 + Math.sin(t * 1.2) * .25;
+
+  if (live) {
+    updateCountdown(dt);
+    if (!G.dead && !G.over) updatePlayer(dt);
+    // depois da sua queda, o resto da arena só anda se você escolher assistir (4× mais rápido)
+    const steps = !G.dead || G.over ? 1 : G.watching ? 4 : 0;
+    for (let i = 0; i < steps && !G.over; i++) updateGame(dt);
+    if (G.watching && !G.over) spectate(dt);
+    if (G.over) { $('spec').hidden = true; updateEffects(dt); }
+    updateView(dt);
+    updateGameUI(dt);
+  }
+  else if (!started) {
+    camera.position.set(P.pos.x, P.pos.y + Math.sin(t * .5) * .05, P.pos.z);
+    camera.rotation.set(P.pitch + Math.sin(t * .2) * .02, P.yaw + .25 + Math.sin(t * .1) * .1, 0);
+  }
+
+  drawTributes(live || !started ? dt : 0);
+  sun.position.copy(P.pos).addScaledVector(lightDir, 400);
+  sun.target.position.copy(P.pos);
+  wTex.offset.set(t * .006, t * .004);
+  dust.uniforms.uCam.value.copy(camera.position);
+  butterflies.uniforms.uCam.value.copy(camera.position);
+  butterflies.uniforms.uGround.value = height(P.pos.x, P.pos.z);
+  butterflies.uniforms.uShow.value = 1 - smooth(260, 340, meadowDist(P.pos.x, P.pos.z));
+  fieldU.uP.value.copy(P.pos);
+  clouds.position.copy(camera.position);
+  grassU.uCamP.value.copy(camera.position);
+  if (Math.hypot(P.pos.x - nearCX, P.pos.z - nearCZ) > 8) rebuildNearFlowers(P.pos.x, P.pos.z);
+  for (const m of mists) m.position.x = m.userData.x + Math.sin(t * .03 + m.userData.ph) * 12;
+  for (const b of birds) {
+    const u = b.userData, a = u.ph + t * u.sp;
+    b.position.set(u.cx + Math.cos(a) * u.rad, u.h + Math.sin(t * .4 + u.ph * 3) * 3, u.cz + Math.sin(a) * u.rad);
+    b.rotation.y = -a + (u.sp > 0 ? Math.PI : 0);
+    const fl = Math.sin(t * u.fl + u.ph * 5) * .65; u.l.rotation.z = fl; u.r.rotation.z = -fl;
+  }
+  const streamNear = 1 - smooth(4, 40, Math.abs(P.pos.x - streamX(P.pos.z)));
+  audio.update(live && !G.dead ? P.hs : 0, t, dt, el, streamNear);
+  if (started) updateHUD(dt, el);
+  composer.render();
+  requestAnimationFrame(frame);
+}
+
+refreshEnv();
+frame();
+</script>
