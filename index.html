@@ -2,7 +2,7 @@
 <title>Amanhecer na Arena</title>
 <meta name="author" content="Lorena">
 <script>
-  if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
+  if (!['localhost', '127.0.0.1', ''].includes(location.hostname) && !/[?&]sala=/.test(location.search)) {
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     document.head.appendChild(Object.assign(document.createElement('script'), { src: '/_vercel/insights/script.js', defer: true }));
   }
@@ -81,18 +81,22 @@
     width: 78px; height: 78px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,240,225,.08); color: var(--ink);
     font: 600 12px var(--f-body); letter-spacing: .12em; text-transform: uppercase; }
   .hud-tr canvas { display: block; width: 140px; height: 140px; margin: 10px 0 0 auto; }
-  .bars { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center;
+  .bars { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(4, auto); gap: 6px 12px; align-items: center;
     font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+  .bars .bar { width: min(130px, 20vw); } .bar i#sede { background: #6cc4ff; } .bar i#fome { background: #e59a5b; } .bar i.low { background: #ff4f6d !important; }
   .bar i#hp { background: #6fdc8c; }
   .bar i#hp.low { background: #ff4f6d; }
   .weapon { left: 50%; transform: translateX(-50%); bottom: calc(68px + env(safe-area-inset-bottom, 0px)); font-size: 13px; white-space: nowrap; }
   .tip { bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important; }
   .prompt { left: 50%; top: 58%; transform: translateX(-50%); font-size: 13px; color: var(--gold); white-space: nowrap; }
   .cross { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255,247,238,.85); }
+  #missao { left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); max-width: min(420px, 46vw); text-align: center; font: 600 15px/1.35 var(--f-body); color: #2c1a0c; background: var(--gold); border-radius: 10px; padding: 8px 14px; text-shadow: none; }
+  .marca { position: fixed; left: 0; top: 0; text-align: center; font: 600 13px var(--f-body); color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; }
+  .marca i { display: block; width: 12px; height: 12px; margin: 0 auto 4px; background: var(--m); transform: rotate(45deg); box-shadow: 0 0 0 2px rgba(20,13,24,.6); }
   #hit { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -52%); font: 600 30px var(--f-mono); color: #ffd23f; opacity: 0; pointer-events: none; }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(190,10,30,.75) 100%); }
   #feed { left: calc(20px + env(safe-area-inset-left, 0px)); top: 90px; font-size: 12px; line-height: 1.8; max-width: min(360px, 55vw); }
-  #banner { left: 50%; top: 15%; transform: translateX(-50%); text-align: center; width: min(90vw, 640px); }
+  #banner { left: 50%; top: 19%; transform: translateX(-50%); text-align: center; width: min(90vw, 640px); }
   #banner b { display: block; font: 900 clamp(40px, 7vw, 76px)/.95 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
   #banner span { font-size: 13px; color: var(--ink); }
   #memorial { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: 110px; text-align: right; white-space: pre-line; font-size: 11px; line-height: 1.5; max-height: 52vh; overflow: hidden; }
@@ -105,7 +109,7 @@
   #end .row { display: flex; gap: 12px; flex-wrap: wrap; }
   #touch .act { position: fixed; border-radius: 50%; width: 52px; height: 52px; border: 1px solid var(--line); background: rgba(255,240,225,.1); color: var(--ink); font: 600 10px var(--f-body); text-transform: uppercase; }
   @media (pointer: coarse) { .bars { bottom: 12px; } .weapon { bottom: 52px; } #feed { font-size: 10px; } .hud-tr canvas { width: 104px; height: 104px; } }
-  @media (pointer: coarse) { #jumpBtn { right: 16px !important; bottom: 24px !important; } #touch .stick { bottom: 24px; } .hud-tr canvas { width: 84px; height: 84px; } .bars .bar { width: 130px; } #memorial { display: none; } }
+  @media (pointer: coarse) { #jumpBtn { right: 16px !important; bottom: 24px !important; } #touch .stick { bottom: 24px; } .hud-tr canvas { width: 84px; height: 84px; } .bars { letter-spacing: .06em; gap: 5px 8px; } .bars .bar { width: 64px; } #missao { font-size: 13px; } #memorial { display: none; } }
   @media (max-height: 520px) {
     .screen { overflow-y: auto; align-items: flex-start; padding-top: 14px; padding-bottom: 14px; }
     .panel { gap: 8px; margin-bottom: 0; }
@@ -204,7 +208,8 @@
 <div id="hud" hidden>
   <div class="hud hud-tl"><div class="clock" id="clock">05:41</div><div class="sub" id="sun">dia 1</div></div>
   <div class="hud hud-tr"><div class="big" id="alive">48 <small>vivos</small></div><div class="sub" id="kills">0 abates</div><canvas id="radar" width="140" height="140"></canvas></div>
-  <div class="bars hud"><span>vida</span><div class="bar"><i id="hp"></i></div><span>fôlego</span><div class="bar"><i id="stam"></i></div></div>
+  <div class="bars hud"><span>vida</span><div class="bar"><i id="hp"></i></div><span>água</span><div class="bar"><i id="sede"></i></div><span>fôlego</span><div class="bar"><i id="stam"></i></div><span>comida</span><div class="bar"><i id="fome"></i></div></div>
+  <div class="hud" id="missao" role="status" hidden></div>
   <div class="hud weapon slots" id="weapon"></div>
   <div class="hud cross"></div>
   <div id="hit">×</div>
@@ -215,7 +220,7 @@
   <div class="hud tip" id="tip"></div>
   <div class="hud count" id="count" hidden></div>
   <div id="tags"></div>
-  <div class="hud keycard mouse-only" id="keycard"><div class="kc-head"><kbd>H</kbd><span id="kcLabel">esconder atalhos</span></div><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt><kbd>Clique</kbd></dt><dd>golpear</dd><dt><kbd>Botão dir.</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar item ou aliar-se</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div></div>
+  <div class="hud keycard mouse-only" id="keycard"><div class="kc-head"><kbd>H</kbd><span id="kcLabel">esconder atalhos</span></div><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt><kbd>Clique</kbd></dt><dd>golpear</dd><dt><kbd>Botão dir.</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div></div>
   <div id="testPanel" hidden>
     <h3>Modo teste</h3>
     <p id="tpInfo">fase: banho de sangue</p>
@@ -257,7 +262,7 @@
         <button class="go" id="startBtn" type="button">Subir na plataforma</button>
         <button class="ghost" id="testBtn" type="button">Modo teste</button>
       </div>
-      <p class="small">Uma partida leva de 15 a 20 minutos. O modo teste deixa você invulnerável e libera atalhos para pular direto para a noite, a tempestade e o duelo final. Use fones.</p>
+      <p class="small">Uma partida leva uns 10 minutos. O modo teste deixa você invulnerável e libera atalhos para pular direto para a noite, a tempestade e o duelo final. Use fones.</p>
       <p class="small credit">Um jogo de <b>Lorena</b> · <a href="https://github.com/Lorenalgm/clareira-amanhecer" target="_blank" rel="noopener">código no GitHub</a></p>
     </div>
     <aside class="rules" aria-label="Regras e controles">
@@ -266,11 +271,11 @@
         <li><b>Espere o gongo</b><span>Dez segundos de pé na plataforma, cercado pelos outros 47 tributos.</span></li>
         <li><b>Arme-se ou fuja</b><span>O Relicário, no centro, guarda facas, machados, lanças e arcos. Os mais fortes correm para lá.</span></li>
         <li><b>A arena também mata</b><span>O pólen das flores vermelhas, a névoa rosa da noite e a tempestade que fecha a borda no fim.</span></li>
-        <li><b>Só um sai vivo</b><span>Dê espetáculo e a plateia manda presentes. Lia, também do Acre, aceita uma aliança se você chegar sem atacar.</span></li>
+        <li><b>Só um sai vivo</b><span>Cuide da sede e da fome, e siga as missões no alto da tela: elas rendem armas, presentes e aliados. Lia, também do Acre, topa uma aliança se você chegar sem atacar.</span></li>
       </ol>
       <hr>
       <h2>Controles</h2>
-      <div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt><kbd>Clique</kbd></dt><dd>golpear</dd><dt><kbd>Botão dir.</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar item ou aliar-se</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div>
+      <div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt><kbd>Clique</kbd></dt><dd>golpear</dd><dt><kbd>Botão dir.</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div>
       <p class="touch-only small">Arraste no lado esquerdo da tela para andar e no direito para olhar. Os botões redondos golpeiam, arremessam, pegam itens, curam e trocam de arma.</p>
     </aside>
   </div>
@@ -280,7 +285,7 @@
   <div class="panel">
     <div class="eyebrow" id="pauseInfo">pausado</div>
     <h1>Respire<em>.</em></h1>
-    <div class="rules"><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt><kbd>Clique</kbd></dt><dd>golpear</dd><dt><kbd>Botão dir.</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar item ou aliar-se</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div><p class="touch-only small">Arraste no lado esquerdo da tela para andar e no direito para olhar. Os botões redondos golpeiam, arremessam, pegam itens, curam e trocam de arma.</p></div>
+    <div class="rules"><div class="ctl mouse-only"><div><h3>Mover</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>andar</dd><dt><kbd>Shift</kbd></dt><dd>correr</dd><dt><kbd>Espaço</kbd></dt><dd>pular</dd><dt><kbd>C</kbd></dt><dd>agachar (furtivo)</dd><dt><kbd>Q</kbd></dt><dd>esquivar</dd></dl></div><div><h3>Lutar</h3><dl><dt><kbd>Clique</kbd></dt><dd>golpear</dd><dt><kbd>Botão dir.</kbd></dt><dd>segure e solte para arremessar</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>trocar arma (ou a roda)</dd></dl></div><div><h3>Sobreviver</h3><dl><dt><kbd>E</kbd></dt><dd>pegar, beber, ajudar</dd><dt><kbd>F</kbd></dt><dd>usar bandagem</dd><dt><kbd>H</kbd></dt><dd>mostrar atalhos</dd><dt><kbd>M</kbd></dt><dd>som</dd><dt><kbd>Esc</kbd></dt><dd>pausar</dd></dl></div></div><p class="touch-only small">Arraste no lado esquerdo da tela para andar e no direito para olhar. Os botões redondos golpeiam, arremessam, pegam itens, curam e trocam de arma.</p></div>
     <button class="go" id="resumeBtn" type="button">Voltar à arena</button>
   </div>
 </section>
@@ -331,6 +336,10 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const isTouchDevice = matchMedia('(pointer: coarse)').matches;
 const Q = isTouchDevice ? .45 : 1;          // qualidade: menos instâncias no celular
+const PARAMS = new URLSearchParams(location.search);
+const MULTI = PARAMS.has('sala') && parent !== window;          // aberto pelo Recreio: ver a seção "várias pessoas"
+const NOME = (PARAMS.get('nome') || 'Alguém').slice(0, 14);
+const humano = (e) => e.isPlayer || !!e.pessoa;
 
 // ---------------------------------------------------------------- constantes
 const RUN = 12, WALK = 5, SWIM = 3.2, EYE = 1.7, WATER = -3, LIMIT = 714, CLIFF_Z = 448, FIELD_Z = 449.5;
@@ -773,7 +782,7 @@ const blossomGeo = mergeGeometries([
 ]);
 const treeMat = sunFog(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9, envMapIntensity: .45 }));
 const pines = [], leaves = [], blossoms = [];
-for (let t = 0; t < 140000 * Q && pines.length < 5600 * Q; t++) {
+for (let t = 0; t < 140000 && pines.length < 5600; t++) {   // o sorteio é inteiro em qualquer aparelho, para o mapa ser o mesmo
   const x = (rng() - .5) * 1440, z = (rng() - .5) * 1440, d = Math.hypot(x, z);
   if (d > 705 || z > CLIFF_Z - 6) continue;
   const md = meadowDist(x, z);
@@ -794,15 +803,16 @@ for (let t = 0; t < 6000 && blossoms.length < 46; t++) {
   blossoms.push([x, z, .9 + rng() * .6]);
 }
 function buildInstanced(geo, list, tintFn, trunkR) {
-  const mesh = new THREE.InstancedMesh(geo, treeMat, list.length);
+  const mesh = new THREE.InstancedMesh(geo, treeMat, list.length), cabe = geo === blossomGeo ? list.length : Math.floor(list.length * Q);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
   list.forEach(([x, z, s], i) => {
     q.setFromEuler(e.set((rng() - .5) * .08, rng() * 6.28, (rng() - .5) * .08));
     m.compose(new THREE.Vector3(x, height(x, z) - .2, z), q, new THREE.Vector3(s, s * (.85 + rng() * .4), s));
     mesh.setMatrixAt(i, m);
     tintFn(c); mesh.setColorAt(i, c);
-    addCollider(x, z, trunkR * s);
+    if (i < cabe) addCollider(x, z, trunkR * s);
   });
+  mesh.count = cabe;
   mesh.castShadow = mesh.receiveShadow = true;
   scene.add(mesh);
 }
@@ -1397,7 +1407,7 @@ function updateSun() {
 }
 
 // ---------------------------------------------------------------- jogador
-const startPlate = plates[PLATES / 2];   // lado oeste, olhando o Relicário com o sol atrás dele
+let startPlate = plates[PLATES / 2];   // lado oeste, olhando o Relicário com o sol atrás dele
 const P = { pos: new THREE.Vector3(startPlate.x, startPlate.y + EYE, startPlate.z), vel: new THREE.Vector3(), yaw: -Math.PI / 2, pitch: .07, roll: 0,
   onGround: true, stamina: 1, exhausted: false, bob: 0, dist: 0, land: 0, swim: false, hs: 0, poison: 0 };
 const keys = new Set();
@@ -1409,7 +1419,7 @@ addEventListener('keydown', (e) => {
   if (!started) return;
   keys.add(e.code);
   if (e.code === 'KeyM') toggleMute();
-  if (e.code === 'Enter' && countdown > 0) countdown = Math.min(countdown, 3);
+  if (e.code === 'Enter' && countdown > 0 && !MULTI) countdown = Math.min(countdown, 3);
   if (e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -1699,7 +1709,8 @@ function begin() {
   intro.hidden = true; hud.hidden = false; started = true;
   if (isTouch) $('touch').hidden = false;
   audio.init();
-  lock();
+  if (!MULTI || navigator.userActivation?.isActive) lock();
+  if (MULTI && !isTouch) showTip('Clique na tela para olhar com o mouse', 6);
   countdown = 10; lastTick = 11; G.on = true;
   if (TEST) startTest();
   countEl.hidden = false;
@@ -1709,7 +1720,7 @@ function updateCountdown(dt) {
   if (countdown <= 0) return;
   countdown -= dt;
   const n = Math.ceil(countdown);
-  if (n !== lastTick && n > 0) { lastTick = n; audio.tick(); countEl.innerHTML = `${n}<small>${isTouch ? '47 tributos à sua volta' : '47 tributos à sua volta · Enter adianta'}</small>`; }
+  if (n !== lastTick && n > 0) { lastTick = n; audio.tick(); countEl.innerHTML = `${n}<small>${isTouch || MULTI ? '47 tributos à sua volta' : '47 tributos à sua volta · Enter adianta'}</small>`; }
   if (countdown <= 0) {
     countdown = 0; audio.gong();
     countEl.innerHTML = 'Corra<small>a prova começou</small>';
@@ -1719,9 +1730,9 @@ function updateCountdown(dt) {
 }
 function setPaused(p) {
   paused = p; pauseEl.hidden = !p;
-  if (p) { keys.clear(); PL.aim = false; $('pauseInfo').textContent = `pausado · ${fmtTime(gameMin)} · ${aliveTotal()} vivos · ${G.kills} abates`; }
+  if (p) { keys.clear(); PL.aim = false; $('pauseInfo').textContent = `${MULTI ? 'a arena não para' : 'pausado'} · ${fmtTime(gameMin)} · ${aliveTotal()} vivos · ${G.kills} abates`; }
 }
-$('startBtn').addEventListener('click', begin);
+$('startBtn').addEventListener('click', () => cliqueComecar());
 $('resumeBtn').addEventListener('click', () => { setPaused(false); lock(); });
 
 let hudAcc = 0;
@@ -1763,9 +1774,13 @@ const NAMES = ['Aurélio', 'Brisa', 'Caíque', 'Dalva', 'Otto', 'Mirela', 'Jonas
   'Tadeu', 'Noemi', 'Ravi', 'Celina', 'Davi', 'Iolanda', 'Murilo', 'Teca', 'Anselmo', 'Rosa', 'Kauê', 'Yara',
   'Gael', 'Marina', 'Osvaldo', 'Lis', 'Cauã', 'Zilá', 'Heitor', 'Flora', 'Enzo', 'Irene', 'Raul', 'Nara',
   'Bruno', 'Elisa', 'Vicente', 'Luma', 'Danilo', 'Áurea', 'Samir', 'Joana', 'Lia', 'Pietro', 'Amora'];
-const HERO = 'Raimundo Abacate';
+let HERO = 'Raimundo Abacate';
 const PHASES = [[0, 341], [110, 460], [420, 1000], [500, 1150], [780, 1720], [900, 1860], [1100, 1990]];   // [segundos de partida, minuto do dia]
 const TARGET = [[0, 48], [45, 40], [120, 32], [420, 23], [500, 19], [780, 11], [900, 6], [1050, 2], [1150, 1]];          // ritmo desejado de sobreviventes
+// G.M é o tempo da história (fases, dia e noite, tempestade); G.T são os segundos de verdade.
+// A largada corre no tempo normal; depois a história anda mais rápido, e a partida dura uns 10 minutos.
+const ritmo = (m) => m < 40 ? 1 : 1.85;
+const TEMPESTADE = [[110, 714], [200, 460], [420, 330], [560, 270], [780, 190], [900, 100], [1050, 30], [1200, 9]];
 const interp = (tab, x) => {
   if (x <= tab[0][0]) return tab[0][1];
   for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) return lerp(tab[i - 1][1], tab[i][1], (x - tab[i - 1][0]) / (tab[i][0] - tab[i - 1][0]));
@@ -1773,7 +1788,7 @@ const interp = (tab, x) => {
 };
 
 const G = { on: false, over: false, dead: false, M: 0, kills: 0, show: 0, god: false, place: 0, stormR: 900, quiet: 0, dusk: 0, lastSwing: -9, gifts: 0, result: null, achievements: new Set(),
-  feed: [], fallen: [], shake: 0, flash: 0, ally: null, sec: 0, spectate: null, spectT: 0, winner: null };
+  feed: [], fallen: [], shake: 0, flash: 0, sec: 0, spectate: null, spectT: 0, T: 0, winner: null };
 const grng = mulberry32((Date.now() & 0xffffff) ^ 0x5eed);   // cada partida é diferente
 
 const PL = { isPlayer: true, name: HERO, village: 11, alive: true, hp: 100, weapon: 'punhos', cd: 0, swing: 0, aim: false, crouch: false, dodge: 0,
@@ -1790,21 +1805,26 @@ const ITEM_GEO = {
   arco: mergeGeometries([colorize(new THREE.TorusGeometry(.55, .028, 5, 20, Math.PI * .8).rotateZ(-Math.PI * .4).translate(-.4, 0, 0), '#8a5a2c'), box3(.008, .99, .008, -.23, 0, 0, '#eee8da')]),
   flecha: mergeGeometries([box3(.018, .8, .018, 0, 0, 0, '#c9a46a'), colorize(new THREE.ConeGeometry(.035, .1, 4).translate(0, .44, 0), '#d8dee6'), box3(.09, .12, .006, 0, -.34, 0, '#e5533f')]),
   pao: colorize(new THREE.IcosahedronGeometry(.2, 1).scale(1.4, .7, 1), '#c98f45'),
+  fruta: mergeGeometries([colorize(new THREE.IcosahedronGeometry(.13, 1).translate(-.1, 0, 0), '#d8324a'), colorize(new THREE.IcosahedronGeometry(.12, 1).translate(.12, .03, .04), '#e2553f'), box3(.03, .16, .03, 0, .16, 0, '#4a7a35')]),
   bandagem: mergeGeometries([box3(.34, .18, .26, 0, 0, 0, '#f4f1ea'), box3(.36, .05, .27, 0, .02, 0, '#3fae7a')]),
 };
 ITEM_GEO.flechas = mergeGeometries([ITEM_GEO.flecha.clone().translate(-.06, 0, 0), ITEM_GEO.flecha.clone(), ITEM_GEO.flecha.clone().translate(.06, 0, 0)]);
 const itemMesh = (type) => { const m = new THREE.Mesh(ITEM_GEO[type], itemMat); m.castShadow = true; return m; };
 
 const pickups = [];
+let proxItem = 0;
 const ringGeo = new THREE.RingGeometry(.42, .55, 24).rotateX(-Math.PI / 2);
 const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending });
-function addPickup(type, x, z) {
+function addPickup(type, x, z, id = proxItem) {
+  proxItem = Math.max(proxItem, id + 1);
   const g = new THREE.Group(), m = itemMesh(type), r = new THREE.Mesh(ringGeo, ringMat);
   m.position.y = .55; m.rotation.z = .5; r.position.y = .12; g.add(m, r);
   g.position.set(x, height(x, z), z); scene.add(g);
-  const p = { type, x, z, g, m, gone: false }; pickups.push(p); return p;
+  const p = { id, type, x, z, g, m, gone: false }; pickups.push(p);
+  if (started && MULTI && conduz()) mandar({ t: 'item', i: [id, type, dec(x), dec(z)] });
+  return p;
 }
-function takePickup(p) { p.gone = true; scene.remove(p.g); pickups.splice(pickups.indexOf(p), 1); }
+function takePickup(p) { if (started && MULTI && conduz()) mandar({ t: 'some', i: p.id }); p.gone = true; scene.remove(p.g); pickups.splice(pickups.indexOf(p), 1); }
 {
   const near = ['machado', 'lanca', 'arco', 'faca', 'faca', 'machado', 'lanca', 'flechas', 'faca', 'bandagem', 'arco', 'faca', 'lanca', 'flechas', 'machado', 'faca', 'pao', 'bandagem', 'faca', 'lanca'];
   near.forEach((t, i) => { const a = (i / near.length) * 6.283, r = 7.5 + (i % 3) * 2.6; addPickup(t, Math.cos(a) * r, Math.sin(a) * r); });
@@ -1816,6 +1836,7 @@ function takePickup(p) { p.gone = true; scene.remove(p.g); pickups.splice(pickup
       addPickup(far[i % far.length], x, z); break;
     }
   }
+  blossoms.forEach(([x, z], i) => { if (i % 3 < 2) addPickup('fruta', x + 1.6, z + 1.1); });   // frutas ao pé das árvores floridas
 }
 
 // ---------------------------------------------------------------- tributos: corpos instanciados
@@ -1934,6 +1955,7 @@ function launch(owner, type, x, y, z, dx, dy, dz, speed, dmg) {
   const kind = type === 'arco' ? 'flecha' : type, m = itemMesh(kind);
   m.position.set(x, y, z); scene.add(m);
   const l = Math.hypot(dx, dy, dz) || 1;
+  if (MULTI && conduz()) mandar({ t: 'tiro', o: global(owner), w: type, p: [x, y, z, dx, dy, dz].map(dec), v: speed });
   shots.push({ owner, kind, m, vx: dx / l * speed, vy: dy / l * speed, vz: dz / l * speed, dmg, t: 0 });
 }
 function updateShots(dt) {
@@ -1948,13 +1970,14 @@ function updateShots(dt) {
       const victims = s.owner.isPlayer ? tributes : [PL, ...tributes];
       for (const v of victims) {
         if (!v.alive || v === s.owner) continue;
-        if (Math.hypot(p.x - v.x, p.z - v.z) < .48 && p.y > v.y - .1 && p.y < v.y + (v.isPlayer && PL.crouch ? 1.25 : 1.9)) {
+        if (Math.hypot(p.x - v.x, p.z - v.z) < .48 && p.y > v.y - .1 && p.y < v.y + (humano(v) && v.crouch ? 1.25 : 1.9)) {
           damage(v, s.dmg * (p.y > v.y + 1.5 ? 1.6 : 1), s.owner); done = true; break;
         }
       }
       if (!done && (Math.hypot(p.x, p.z) > LIMIT || p.z > FIELD_Z - .5)) { fieldU.uHit.value = 1; audio.zap(); done = true; }
       else if (!done && p.y < height(p.x, p.z)) {
         done = true;
+        if (!conduz()) continue;
         if (s.kind !== 'flecha') addPickup(s.kind, p.x, p.z);
         else if (s.owner.isPlayer && Math.random() < .5) addPickup('flechas', p.x, p.z);
       }
@@ -2000,15 +2023,17 @@ const haze = { on: false, x: 300, z: -80, r: 38, sprites: [] };
 }
 
 const gifts = [];
-function sendGift() {
-  G.gifts++;
-  const a = Math.random() * 6.283, x = P.pos.x + Math.cos(a) * 9, z = P.pos.z + Math.sin(a) * 9;
+function sendGift(n = PL) {
+  const a = Math.random() * 6.283, x = n.x + Math.cos(a) * 9, z = n.z + Math.sin(a) * 9;
+  descerPresente(x, z, n === PL); mandar({ t: 'presente', x: dec(x), z: dec(z), p: n.pessoa || null });
+}
+function descerPresente(x, z, meu, alt = 34) {
   const g = new THREE.Group();
   const crate = new THREE.Mesh(new THREE.BoxGeometry(.8, .7, .8), goldMat);
   const balloon = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), new THREE.MeshStandardMaterial({ color: 0x3fd0c9, emissive: 0x1a6a66, roughness: .4 }));
-  balloon.position.y = 2.6; g.add(crate, balloon); g.position.set(x, height(x, z) + 34, z); scene.add(g);
-  gifts.push({ g, x, z });
-  showTip('A plateia gostou de você: um presente está descendo', 6);
+  balloon.position.y = 2.6; g.add(crate, balloon); g.position.set(x, height(x, z) + alt, z); scene.add(g);
+  gifts.push({ g, x, z, supr: alt > 34 }); if (alt > 34) g.scale.setScalar(1.8);
+  if (meu) { G.gifts++; showTip('A plateia gostou de você: um presente está descendo', 6); }
 }
 
 // ---------------------------------------------------------------- arma na mão (visão em 1ª pessoa)
@@ -2056,7 +2081,7 @@ function updateTags() {
     if (!n.alive) continue;
     const dx = n.x - camera.position.x, dy = n.y + 1.2 - camera.position.y, dz = n.z - camera.position.z, d = Math.hypot(dx, dy, dz);
     const look = (dx * vS.x + dy * vS.y + dz * vS.z) / d;
-    if (d < 14 && look > .5 || d < 60 && look > .995) list.push([d, n]);
+    if (d < (n.pessoa ? 45 : 14) && look > .5 || d < 60 && look > .995) list.push([d, n]);
   }
   list.sort((a, b) => a[0] - b[0]);
   for (const [, n] of list) {
@@ -2065,7 +2090,7 @@ function updateTags() {
     if (vA.z > 1 || Math.abs(vA.x) > 1 || Math.abs(vA.y) > 1) continue;
     const el = tags[used++]; el.hidden = false;
     el.style.transform = `translate(-50%, -100%) translate(${(vA.x * .5 + .5) * innerWidth}px, ${(-vA.y * .5 + .5) * innerHeight}px)`;
-    el.children[0].textContent = n.name + (n.ally ? ' · aliança' : '');
+    el.children[0].textContent = n.name + (n.ally === PL ? ' · aliança' : '');
     el.children[1].textContent = districtName(n.village);
     el.children[2].firstChild.style.width = `${Math.max(0, n.hp)}%`;
     el.style.borderColor = VILLAGES[n.village][1];
@@ -2079,8 +2104,9 @@ function drawRadar() {
   radar.save(); radar.beginPath(); radar.arc(c, c, c - 1, 0, 7); radar.fillStyle = 'rgba(29,22,34,.55)'; radar.fill(); radar.clip();
   if (G.stormR < LIMIT) { const [x, y] = map(0, 0); radar.beginPath(); radar.arc(x, y, G.stormR * k, 0, 7); radar.strokeStyle = '#c28bff'; radar.lineWidth = 2; radar.stroke(); }
   const dot = (x, z, col, r) => { const [a, b] = map(x, z); radar.beginPath(); radar.arc(a, b, r, 0, 7); radar.fillStyle = col; radar.fill(); };
-  for (const n of tributes) if (n.alive && (n.ally || Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 30 || n.speed > 6 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 70)) dot(n.x, n.z, n.ally ? '#7ee8a8' : '#ff6b7a', 3);
+  for (const n of tributes) if (n.alive && (n.ally === PL || Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 30 || n.speed > 6 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 70)) dot(n.x, n.z, n.pessoa ? '#f2c76b' : n.ally === PL ? '#7ee8a8' : '#ff6b7a', 3);
   for (const g of gifts) dot(g.x, g.z, '#3fd0c9', 4);
+  for (const [p, , cor] of marcas()) { let [x, y] = map(p.x, p.z); const d = Math.hypot(x - c, y - c); if (d > c - 7) { x = c + (x - c) / d * (c - 7); y = c + (y - c) / d * (c - 7); } radar.save(); radar.translate(x, y); radar.rotate(.785); radar.fillStyle = cor; radar.fillRect(-4, -4, 8, 8); radar.restore(); }
   // marco central preso à borda quando distante
   let [mx, my] = map(0, 0); const dd = Math.hypot(mx - c, my - c); if (dd > c - 8) { mx = c + (mx - c) / dd * (c - 8); my = c + (my - c) / dd * (c - 8); }
   radar.fillStyle = '#f2c76b'; radar.fillRect(mx - 3.5, my - 3.5, 7, 7);
@@ -2090,24 +2116,33 @@ function drawRadar() {
 
 // ---------------------------------------------------------------- dano, morte e fim
 function damage(v, amount, by, silent) {
-  if (!v.alive || G.over) return;
+  if (!v.alive || G.over || !conduz()) return;
+  if (v.pessoa) {   // outra pessoa: sem a mão do diretor, igual ao dano em você
+    v.hp -= amount;
+    if (by?.isPlayer) marcaAcerto(); else if (by?.pessoa) mandar({ t: 'acerto' }, [by.pessoa]);
+    if (!silent) { petals.burst(v.x, v.y + 1.25, v.z, '#e5233f'); if (Math.hypot(v.x - P.pos.x, v.z - P.pos.z) < 30) audio.hit(); }
+    if (v.hp < 1) kill(v, by);
+    return;
+  }
   if (v.isPlayer) {
+    if (by?.pessoa) mandar({ t: 'acerto' }, [by.pessoa]);
     if (G.god) return;
     v.hp -= amount;
     if (!silent) { G.flash = 1; G.shake = Math.min(.5, G.shake + amount * .012); audio.hurt(); }
-    if (by && !by.isPlayer && by.ally) by.ally = false;
+    if (by && !by.isPlayer && by.ally === PL) by.ally = false;
     if (v.hp < 1) { v.hp = 0; playerDies(by); }
     return;
   }
-  if (by && !by.isPlayer) {   // o diretor segura (ou acelera) as lutas entre os outros para a partida durar
+  if (by && !humano(by)) {   // o diretor segura (ou acelera) as lutas entre os outros para a partida durar
     const spare = aliveTotal() - interp(TARGET, G.M);
+    if (v.espera) amount *= .1;
     amount *= spare < -1 ? .04 : spare < 1 ? .18 : .55;
   }
   v.hp -= amount;
-  if (by && by.isPlayer) {
+  if (by && humano(by)) {
     v.hostile = true; G.quiet = 0;
-    if (v.ally) { v.ally = false; announce(`${v.name} desfez a aliança`); }
-    hitEl.style.opacity = 1; setTimeout(() => { hitEl.style.opacity = 0; }, 120);
+    if (v.ally === by) { v.ally = false; if (by.isPlayer) announce(`${v.name} desfez a aliança`); }
+    if (by.isPlayer) marcaAcerto(); else mandar({ t: 'acerto' }, [by.pessoa]);
   }
   if (!silent) {
     petals.burst(v.x, v.y + 1.25, v.z, '#e5233f');
@@ -2116,26 +2151,29 @@ function damage(v, amount, by, silent) {
   }
   if (v.hp <= 0) kill(v, by);
 }
+function marcaAcerto() { hitEl.style.opacity = 1; setTimeout(() => { hitEl.style.opacity = 0; }, 120); }
 function kill(n, by, how) {
   if (!n.alive) return;
+  if (conduz()) mandar({ t: 'caiu', v: global(n), b: global(by), h: how });
   n.alive = false; n.hp = 0; n.deadT = 0; n.speed = 0;
-  if (n.weapon !== 'punhos') addPickup(n.weapon, n.x + .7, n.z);
+  if (n.weapon !== 'punhos' && conduz()) addPickup(n.weapon, n.x + .7, n.z);
   G.fallen.push(n);
   const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z);
   audio.bell(d);
   const who = by ? (by.isPlayer ? 'por você' : `por ${by.name}`) : (how || 'pela arena');
   announce(`${n.name} (${VILLAGES[n.village][0]}) caiu ${who} · restam ${aliveTotal()}`);
-  if (by && by.isPlayer) { G.kills++; G.show += .34; }
-  if (n.ally) { n.ally = false; showTip(`${n.name}, sua aliada, caiu`, 5); }
+  if (by && by.isPlayer) { G.kills++; G.show += .34; } else if (by?.pessoa) by.show = (by.show || 0) + .34;
+  if (n.ally) { if (n.ally === PL) showTip(`${n.name} lutava com você e caiu`, 5); n.ally = false; }
+  if (n.pessoa) soltarAliados(n);
   checkEnd();
 }
 function checkEnd() {
-  if (G.over) return;
+  if (G.over || !conduz() || !G.on) return;
   const npcs = aliveNPCs();
   if (PL.alive && npcs === 0) { G.winner = PL; finish(); }
   else if (!PL.alive && npcs <= 1) { G.winner = tributes.find((n) => n.alive) || null; finish(); }
 }
-const clockStats = () => `${Math.floor(G.M / 60)} min ${String(Math.floor(G.M % 60)).padStart(2, '0')} s de arena · ${fmtKm(P.dist)} km · ${G.kills} ${G.kills === 1 ? 'abate' : 'abates'}`;
+const clockStats = () => `${Math.floor(G.T / 60)} min ${String(Math.floor(G.T % 60)).padStart(2, '0')} s de arena · ${fmtKm(P.dist)} km · ${G.kills} ${G.kills === 1 ? 'abate' : 'abates'}`;
 function showEnd(eyebrow, title, text, watch) {
   $('endEyebrow').textContent = eyebrow; $('endTitle').innerHTML = title; $('endText').textContent = text;
   $('watchBtn').hidden = !watch; fillScore(); hud.classList.add('dead'); hud.hidden = true; $('testPanel').hidden = true; $('end').hidden = false; $('touch').hidden = true;
@@ -2146,32 +2184,33 @@ function takeResult(won) {
   if (G.result) return;
   const left = won ? 0 : aliveNPCs(), place = won ? 1 : left + 1, kills = G.kills;
   const fans = Math.round(Math.min(100, Math.max(3, (48 - place) * 1.1 + kills * 9 + (G.achievements.size * 6) + G.gifts * 8 + (won ? 30 : 0))));
-  const points = (48 - place) * 100 + kills * 250 + Math.floor(G.M) * 2 + (won ? 3000 : 0);
+  const points = (48 - place) * 100 + kills * 250 + Math.floor(G.M) * 2 + M.total * 120 + (won ? 3000 : 0);
   const day = Math.floor(gameMin / 1440) + 1;
-  G.result = { won, place, left, kills, points, fans, time: `${Math.floor(G.M / 60)}:${String(Math.floor(G.M % 60)).padStart(2, '0')}`,
+  G.result = { won, place, left, kills, points, fans, time: `${Math.floor(G.T / 60)}:${String(Math.floor(G.T % 60)).padStart(2, '0')}`,
     until: `Aguentou até o dia ${day}, às ${fmtTime(gameMin)}, na fase “${stageAt(G.M).toLowerCase()}”, e andou ${fmtKm(P.dist)} km.`, verdict: verdictFor(won, place, kills), test: TEST };
+  if (MULTI) parent.postMessage({ tipo: 'recreio:resultado', texto: won ? 'Venci na Arena!' : `Caí em ${place}º de 48 na Arena` }, '*');
 }
 function verdictFor(won, place, kills) {
   if (won) return kills === 0 ? 'A plateia não sabe se aplaude ou se pede o dinheiro de volta: você venceu sem encostar em ninguém.'
-    : kills >= 5 ? 'Capa de revista em todo o país. Já tem gente tatuando um abacate.' : 'Ninguém viu você chegando. Agora juram que sempre torceram pelo Acre.';
+    : kills >= 5 ? `Capa de revista em todo o país. Já tem gente tatuando ${MULTI ? 'o seu nome' : 'um abacate'}.` : `Ninguém viu você chegando. Agora juram que sempre torceram pelo ${VILLAGES[PL.village][0]}.`;
   if (kills >= 5) return 'A plateia queria mais. As apostas em você quebraram três casas quando você caiu.';
   if (place <= 5) return kills ? 'Caiu perto demais da glória. Tem gente pedindo revanche no horário nobre.' : 'Passou quase tudo escondido no mato. A plateia te acha um gênio ou um preguiçoso, ainda não decidiu.';
   if (kills >= 2) return 'Deu um bom espetáculo. Seu nome ficou nos assuntos do dia.';
   if (place <= 20) return 'A plateia começou a decorar o seu nome bem na hora de esquecer.';
   if (place <= 40) return 'Os comentaristas falaram de você por onze segundos. Onze.';
-  return 'A plateia piscou e perdeu. Alguém perguntou: “que abacate?”';
+  return `A plateia piscou e perdeu. Alguém perguntou: “que ${MULTI ? HERO : 'abacate'}?”`;
 }
 const REPO = 'github.com/Lorenalgm/clareira-amanhecer';
 const resultText = () => { const r = G.result; return [
   `🥑 Amanhecer na Arena${r.test ? ' (modo teste)' : ''}`,
-  `${HERO}, Distrito Acre (12)`,
+  `${HERO}, ${districtName(PL.village)}`,
   r.won ? '🏆 VENCI! Último de pé entre 48.' : `Caí em ${r.place}º de 48 (ainda restavam ${r.left}).`,
   `Sobrevivi ${r.time} · ${r.kills} ${r.kills === 1 ? 'abate' : 'abates'} · ${r.points} pontos · torcida ${r.fans}%`,
   `A plateia: ${r.verdict}`,
   `Um jogo de Lorena: ${REPO}`].join('\n'); };
 function fillScore() {
   const r = G.result;
-  $('scWho').textContent = `${HERO} · Distrito Acre (12)${r.test ? ' · modo teste' : ''}`;
+  $('scWho').textContent = `${HERO} · ${districtName(PL.village)}${r.test ? ' · modo teste' : ''}`;
   $('scPlace').textContent = `${r.place}º`; $('scLeft').textContent = r.left; $('scTime').textContent = r.time;
   $('scKills').textContent = r.kills; $('scPoints').textContent = r.points.toLocaleString('pt-BR');
   $('scUntil').textContent = r.until; $('scVerdict').textContent = r.verdict;
@@ -2187,7 +2226,7 @@ function scoreImage() {
   const wrap = (t, y, size) => { g.font = `italic 400 ${size}px Figtree, sans-serif`; let line = ''; for (const w of t.split(' ')) { if (g.measureText(`${line} ${w}`).width > W - 200 && line) { text2(line, y, size); line = w; y += size * 1.4; } else line = line ? `${line} ${w}` : w; } text2(line, y, size); };
   const text2 = (t, y, size) => { g.fillStyle = '#fff7ee'; g.font = `italic 400 ${size}px Figtree, sans-serif`; g.fillText(t, W / 2, y); };
   text('AMANHECER NA ARENA', 160, 84, '#fff7ee');
-  text(`${HERO.toUpperCase()}  ·  DISTRITO ACRE (12)`, 225, 34, '#e07a1f', 'Josefin Sans', 600);
+  text(`${HERO}  ·  ${districtName(PL.village)}`.toUpperCase(), 225, 34, '#e07a1f', 'Josefin Sans', 600);
   text(r.won ? '1º' : `${r.place}º`, 540, 320, '#f2c76b');
   text(r.won ? 'VENCEDOR ENTRE 48' : `DE 48 · AINDA RESTAVAM ${r.left}`, 615, 40, '#fff7ee', 'Josefin Sans', 600);
   [[r.time, 'sobreviveu'], [String(r.kills), 'abates'], [r.points.toLocaleString('pt-BR'), 'pontos']].forEach(([v, l], i) => {
@@ -2220,11 +2259,14 @@ async function share() {
 
 function playerDies(by) {
   takeResult(false);
+  if (conduz()) mandar({ t: 'caiu', v: rede.minha, b: global(by) });
+  if (by?.pessoa) by.show = (by.show || 0) + .34;
+  rede.corpo = [P.pos.x, P.pos.z, height(P.pos.x, P.pos.z)];
   PL.alive = false; G.dead = true; G.deathT = 0; G.flash = 1; PL.aim = false; PL.crouch = false; keys.clear();
   G.place = aliveNPCs() + 1; audio.bell(0);
   announce(`${HERO} caiu${by ? ' por ' + by.name : ''}`);
   for (const n of tributes) if (n.target === PL) { n.target = null; n.state = 'idle'; n.think = 0; }
-  if (G.ally) { G.ally.ally = false; G.ally = null; }
+  soltarAliados(PL);
   hud.classList.add('dead'); $('touch').hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
   if (aliveNPCs() <= 1) return checkEnd();
@@ -2244,10 +2286,11 @@ function deathCam(dt) {
 }
 function finish() {
   takeResult(G.winner === PL);
+  if (conduz()) { mandarRetrato(); mandar({ t: 'fim', g: global(G.winner) }); }
   G.over = true; G.spectate = null; audio.anthem();
   if (G.winner === PL) {
     const extra = [...G.achievements]; if (G.kills === 0) extra.push('Mãos limpas');
-    showEnd('último sobrevivente da arena', 'Você<br><em>venceu</em>', `${HERO}, do Distrito Acre, é quem sai vivo. O Acre existe, e agora todo mundo sabe.${extra.length ? ' Conquistas: ' + extra.join(', ') + '.' : ''}`, false);
+    showEnd('último sobrevivente da arena', 'Você<br><em>venceu</em>', `${HERO}, do ${districtName(PL.village)}, é quem sai vivo.${PL.village === 11 ? ' O Acre existe, e agora todo mundo sabe.' : ''}${extra.length ? ' Conquistas: ' + extra.join(', ') + '.' : ''}`, false);
     releaseLanterns(60);
   } else {
     const w = G.winner;
@@ -2270,7 +2313,7 @@ function attack() {
   if (!canAct() || PL.cd > 0) return;
   if (PL.weapon === 'arco') return throwWeapon();
   const w = WEAPONS[PL.weapon];
-  PL.cd = w.cd; PL.swing = 1; P.stamina = Math.max(0, P.stamina - .05); audio.swing();
+  PL.cd = w.cd; PL.swing = 1; rede.golpe++; P.stamina = Math.max(0, P.stamina - .05); audio.swing();
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
   let best = null, bd = 1e9;
   for (const n of tributes) {
@@ -2281,8 +2324,10 @@ function attack() {
   }
   if (!best) return;
   const sneak = best.target !== PL && PL.crouch;   // golpe de surpresa
-  damage(best, w.dmg * (sneak ? 2 : 1) * (P.exhausted ? .65 : 1), PL);
-  if (best.alive) { best.x += fx * .7; best.z += fz * .7; }
+  const mult = (sneak ? 2 : 1) * (P.exhausted ? .65 : 1);
+  if (!conduz()) return paraConduz({ t: 'golpe', v: global(best), w: PL.weapon, m: mult });
+  damage(best, w.dmg * mult, PL);
+  if (best.alive && !best.pessoa) { best.x += fx * .7; best.z += fz * .7; }
 }
 function throwWeapon() {
   if (!canAct() || PL.cd > 0) return;
@@ -2292,7 +2337,9 @@ function throwWeapon() {
   else { if (!PL.inv[t]) return; PL.inv[t]--; audio.swing(); }
   const w = WEAPONS[t];
   camera.getWorldDirection(vS);
-  launch(PL, t, camera.position.x + vS.x * .6, camera.position.y + vS.y * .6 - .1, camera.position.z + vS.z * .6, vS.x, vS.y + .035, vS.z, w.throwSpeed, w.throwDmg);
+  const tiro = [camera.position.x + vS.x * .6, camera.position.y + vS.y * .6 - .1, camera.position.z + vS.z * .6, vS.x, vS.y + .035, vS.z];
+  launch(PL, t, ...tiro, w.throwSpeed, w.throwDmg); rede.golpe++;
+  if (!conduz()) paraConduz({ t: 'atirar', w: t, p: tiro.map((v) => Math.round(v * 1000) / 1000) });
   PL.cd = w.cd; PL.swing = 1; P.stamina = Math.max(0, P.stamina - .05);
   if (t !== 'arco' && !PL.inv[t]) selectWeapon(WORDER.slice().reverse().find((x) => x === 'punhos' || PL.inv[x]));
 }
@@ -2300,7 +2347,7 @@ function heal() {
   if (!canAct()) return;
   if (!PL.meds) return showTip('Você não tem bandagens');
   if (PL.hp >= 100) return showTip('Sua vida já está cheia');
-  PL.meds--; PL.hp = Math.min(100, PL.hp + 45); audio.step(1.2, true); showTip('Ferimentos cuidados');
+  PL.meds--; if (conduz()) PL.hp = Math.min(100, PL.hp + 45); else paraConduz({ t: 'curar' }); audio.step(1.2, true); showTip('Ferimentos cuidados');
 }
 function dodge() {
   if (!canAct() || PL.dodge > -.5 || P.stamina < .15) return;
@@ -2311,24 +2358,28 @@ function nearestPickup() {
   for (const p of pickups) { const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); if (d < bd) { bd = d; best = p; } }
   return best;
 }
-const ITEM_NAME = { faca: 'faca', machado: 'machado', lanca: 'lança', arco: 'arco', flechas: 'flechas', pao: 'pão', bandagem: 'bandagem' };
+const ITEM_NAME = { faca: 'faca', machado: 'machado', lanca: 'lança', arco: 'arco', flechas: 'flechas', pao: 'pão', bandagem: 'bandagem', fruta: 'fruta' };
 function allyCandidate() {
-  if (G.ally) return null;
+  if (!conduz() || PL.village !== 11 || meuAliado()) return null;
   const n = tributes[44];   // Lia, da mesma vila
-  return n.alive && !n.hostile && aliveTotal() > 4 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 4 ? n : null;
+  return n.alive && !n.hostile && !n.pessoa && !n.ally && aliveTotal() > 4 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 4 ? n : null;
 }
 function interact() {
   if (!canAct()) return;
-  const a = allyCandidate();
-  if (a) { a.ally = true; a.target = null; G.ally = a; G.achievements.add('Ninguém solta a mão'); return showTip(`${a.name} entrou numa aliança com você`, 5); }
-  const p = nearestPickup();
-  if (!p) return;
-  const t = p.type;
-  if (t === 'pao') { if (PL.hp >= 100) return showTip('Você não está com fome agora'); PL.hp = Math.min(100, PL.hp + 20); P.stamina = 1; }
+  const u = usoAgora(); if (u) u.fn();
+}
+function pegarItem(p) {
+  if (p.type === 'pao' && PL.hp >= 100 && corpo.fome > .85 || p.type === 'fruta' && corpo.fome > .9) return showTip('Você não está com fome agora');
+  if (!conduz()) return paraConduz({ t: 'pegar', i: p.id });
+  ganhar(p.type); takePickup(p);
+}
+function ganhar(t) {
+  if (t === 'pao') { if (conduz()) PL.hp = Math.min(100, PL.hp + 20); P.stamina = 1; corpo.fome = Math.min(1, corpo.fome + .6); }
+  else if (t === 'fruta') { corpo.fome = Math.min(1, corpo.fome + .35); corpo.sede = Math.min(1, corpo.sede + .1); }
   else if (t === 'bandagem') PL.meds++;
   else if (t === 'flechas') PL.arrows += 5;
   else { const better = RANK[t] > RANK[PL.weapon]; PL.inv[t]++; if (t === 'arco') PL.arrows += 6; if (better) selectWeapon(t); }
-  takePickup(p); audio.pick(); showTip(`Pegou: ${ITEM_NAME[t]}`, 2);
+  audio.pick(); showTip(`Pegou: ${ITEM_NAME[t]}`, 2);
 }
 
 // ---------------------------------------------------------------- inteligência dos tributos
@@ -2336,28 +2387,30 @@ const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const nightF = () => smooth(2, -6, sunElevation(gameMin));
 function hostileTo(n, e) {
   if (e === n || !e.alive) return false;
-  if (n.ally) return !e.isPlayer && (e.target === PL || e.target === n || e.hostile);
-  if (e.isPlayer) return true;
+  if (n.ally) return !e.isPlayer && !e.ally && e !== n.ally && (e.target === n.ally || e.target === n || e.hostile);
+  if (humano(e)) return true;
   if (e.ally) return !n.pack || aliveTotal() < 40;
   return !(n.pack && e.pack && aliveTotal() > 12);
 }
 function canSee(n, e) {
   const d = dist2d(n, e), dark = 1 - nightF() * .55;
   let range = 34 * dark;
-  if (e.isPlayer) {
+  const passo = e.isPlayer ? P.hs : e.speed;
+  if (humano(e)) {
     if (G.M < 6) return false;
-    if (PL.crouch) range *= P.hs < .5 ? .25 : .45;
-    else if (P.hs > 7) range = Math.max(range, 30);
+    if (e.crouch) range *= passo < .5 ? .25 : .45;
+    else if (passo > 7) range = Math.max(range, 30);
   }
   if (d > range) return false;
-  if (d < 6 * (e.isPlayer && PL.crouch ? .5 : 1)) return true;
+  if (d < 6 * (humano(e) && e.crouch ? .5 : 1)) return true;
   if (e.speed > 6 || e.isPlayer && P.hs > 7) return true;   // barulho de corrida
   return (Math.sin(n.yaw) * (e.x - n.x) + Math.cos(n.yaw) * (e.z - n.z)) / d > .1;
 }
 const showdown = () => G.M > 1000 || (G.M > 400 && aliveTotal() <= 3);   // no confronto final ninguém consegue se esconder
-const power = (e) => (e.hp / 100) * (1 + RANK[e.weapon] * .35) * (e.isPlayer ? 1.1 : .6 + e.skill);
+const power = (e) => (e.hp / 100) * (1 + RANK[e.weapon] * .35) * (humano(e) ? 1.1 : .6 + e.skill);
 function goTo(n, x, z, speed) { n.tx = x; n.tz = z; n.want = speed; }
 function think(n) {
+  if (n.espera > 0) { n.target = null; n.state = 'hide'; return goTo(n, n.x, n.z, 0); }
   const center = Math.hypot(n.x, n.z);
   if (center > G.stormR - 8) { n.state = 'move'; n.target = null; const k = Math.max(0, G.stormR - 25) / (center || 1); return goTo(n, n.x * k, n.z * k, 6.5); }
   if (haze.on) {
@@ -2367,8 +2420,8 @@ function think(n) {
   let enemy = null, bd = 1e9;
   for (const e of [PL, ...tributes]) {
     if (!hostileTo(n, e)) continue;
-    const d = dist2d(n, e) * (e.isPlayer ? .9 : 1);
-    if (e.isPlayer && G.M < 30 && d > 3.5 && !n.hostile) continue;
+    const d = dist2d(n, e) * (humano(e) ? .9 : 1);
+    if (humano(e) && G.M < 30 && d > 3.5 && !n.hostile) continue;
     if (d < bd && (showdown() || canSee(n, e))) { bd = d; enemy = e; }
   }
   // corrida inicial atrás de armas
@@ -2378,9 +2431,10 @@ function think(n) {
     if (p) { n.state = 'move'; n.target = null; return goTo(n, p.x, p.z, 7.5); }
   }
   if (n.ally) {
-    if (enemy && dist2d(enemy, PL) < 16) { n.state = 'fight'; n.target = enemy; return; }
+    const dono = n.ally, a = dono === PL ? P.yaw + Math.PI : dono.yaw;
+    if (enemy && dist2d(enemy, dono) < 16) { n.state = 'fight'; n.target = enemy; return; }
     n.state = 'move'; n.target = null;
-    const d = dist2d(n, PL); return goTo(n, P.pos.x + Math.sin(P.yaw) * 1.5 + 1.5, P.pos.z + Math.cos(P.yaw) * 1.5, d > 3 ? (d > 9 ? 9 : 5) : 0);
+    const d = dist2d(n, dono); return goTo(n, dono.x - Math.sin(a) * 1.5 + 1.5, dono.z - Math.cos(a) * 1.5, d > 3 ? (d > 9 ? 9 : 5) : 0);
   }
   if (enemy) {
     n.target = enemy;
@@ -2400,15 +2454,17 @@ function think(n) {
   if (n.pack) {
     const leader = tributes.find((t) => t.pack && t.alive);
     if (leader && leader !== n) { n.state = 'move'; return goTo(n, leader.x + ((n.i % 4) - 1.5) * 2.5, leader.z + (Math.floor(n.i / 4) - 1) * 3, dist2d(n, leader) > 12 ? 7 : 3.5); }
-    if (G.M > 100 && G.quiet > 40 && grng() < .5) { n.state = 'move'; return goTo(n, P.pos.x + (grng() - .5) * 60, P.pos.z + (grng() - .5) * 60, 4); }
+    if (G.M > 100 && G.quiet > 15 && grng() < .5) { const f = focos(), a = f[Math.floor(grng() * f.length)]; n.state = 'move'; return goTo(n, a.x + (grng() - .5) * 60, a.z + (grng() - .5) * 60, 4); }
   }
   if (n.state !== 'move' || Math.hypot(n.tx - n.x, n.tz - n.z) < 3) {
+    if (grng() < .3) { const p = AGUA[Math.floor(grng() * AGUA.length)]; if (p && dentroDaTempestade(p) && dist2d(n, p) < 160) { n.state = 'move'; return goTo(n, p.x + (grng() < .5 ? -9 : 9), p.z, 3.2); } }
     const a = grng() * 6.283, r = G.M > 850 ? grng() * 20 : 30 + grng() * 190;
     n.state = 'move'; goTo(n, Math.cos(a) * r, Math.sin(a) * r * .85, grng() < .2 ? 5.5 : 2.4);
   }
 }
 const blocked = (x, z) => height(x, z) < WATER - .9 || z > CLIFF_Z - 6 || Math.hypot(x, z) > LIMIT - 6 || poison.some((p) => Math.hypot(p.x - x, p.z - z) < p.r);
 function updateNPC(n, dt) {
+  if (n.espera > 0) n.espera -= dt;
   n.think -= dt; n.cd -= dt; n.detour -= dt;
   if (n.think <= 0) { n.think = .3 + grng() * .3; think(n); }
   const w = WEAPONS[n.weapon], t = n.target;
@@ -2421,14 +2477,14 @@ function updateNPC(n, dt) {
       if (n.cd <= 0) {
         n.cd = 2.2 + grng(); n.arrows--;
         const err = (1.15 - n.skill) * d * .09, fly = d / 40;
-        launch(n, 'arco', n.x, n.y + 1.45, n.z, t.x - n.x + (grng() - .5) * err, t.y + 1.1 - n.y - 1.45 + 3 * fly * fly + (grng() - .5) * err * .4, t.z - n.z + (grng() - .5) * err, 40, t.isPlayer ? 17 : 24);
+        launch(n, 'arco', n.x, n.y + 1.45, n.z, t.x - n.x + (grng() - .5) * err, t.y + 1.1 - n.y - 1.45 + 3 * fly * fly + (grng() - .5) * err * .4, t.z - n.z + (grng() - .5) * err, 40, humano(t) ? 17 : 24);
         if (d < 40) audio.bow();
       }
     } else {
       n.tx = t.x; n.tz = t.z; speed = d > w.range * .8 ? 4.6 + n.skill * 2 : 0;
       if (d <= w.range + .2) {
         n.yaw = Math.atan2(t.x - n.x, t.z - n.z);
-        if (n.cd <= 0 && n.windup <= 0 && G.M > 2 && (!t.isPlayer || G.M - G.lastSwing > .7)) { n.windup = .42; if (t.isPlayer) G.lastSwing = G.M; }
+        if (n.cd <= 0 && n.windup <= 0 && G.M > 2 && (!humano(t) || G.M - (t.lastSwing ?? -9) > .7)) { n.windup = .42; t.lastSwing = G.M; }
       }
     }
   } else if (n.state === 'flee' && n.target) {
@@ -2441,7 +2497,7 @@ function updateNPC(n, dt) {
       n.cd = w.cd * 1.6;
       const v = n.target;
       if (v && v.alive && dist2d(n, v) <= w.range + .45 && Math.abs(v.y - n.y) < 1.8) {
-        if (v.isPlayer || n.skill + grng() > .5) damage(v, w.dmg * (v.isPlayer ? .42 : 1) * (.75 + n.skill * .5), n);
+        if (humano(v) || n.skill + grng() > .5) damage(v, w.dmg * (humano(v) ? .42 : 1) * (.75 + n.skill * .5), n);
       }
     }
   }
@@ -2471,14 +2527,21 @@ function updateNPC(n, dt) {
 }
 
 // ---------------------------------------------------------------- diretor da partida
+// pessoas vivas na arena (ou você, se não sobrou ninguém)
+function focos() { const l = tributes.filter((n) => n.alive && n.pessoa); if (PL.alive || !l.length) l.unshift(PL); return l; }
 function director(dt) {
-  G.M += dt; G.sec += dt; G.quiet += dt;
+  G.T += dt; G.M += dt * ritmo(G.M); G.sec += dt; G.quiet += dt;
+  cuidarSuprimentos(dt);
   gameMin = interp(PHASES, G.M);
-  if (PL.alive && tributes.some((n) => n.alive && n.state === 'fight' && n.target === PL)) G.quiet = 0;
+  if (tributes.some((n) => n.alive && n.state === 'fight' && n.target?.alive && humano(n.target))) G.quiet = 0;
 
-  // tempestade: fecha no fim para forçar o confronto
-  G.stormR = G.M < 560 ? 900 : interp([[560, 480], [780, 260], [900, 110], [1050, 30], [1200, 9]], G.M);
+  // tempestade: vem da borda desde a caçada, para fugir longe não resolver a partida
+  G.stormR = G.M < 110 ? 900 : interp(TEMPESTADE, G.M);
   storm.visible = G.stormR < LIMIT; storm.scale.set(G.stormR, 1, G.stormR);
+  if (G.sec >= 1 && !conduz()) {
+    G.sec = 0;
+    if (PL.alive && Math.hypot(P.pos.x, P.pos.z) > G.stormR) { G.flash = .6; showTip('A tempestade está te alcançando: vá para o centro', 1.5); }
+  }
   if (G.sec >= 1) {
     G.sec -= 1;
     for (const n of tributes) if (n.alive && Math.hypot(n.x, n.z) > G.stormR) damage(n, 4, null, true);
@@ -2486,7 +2549,7 @@ function director(dt) {
     // mortes longe da sua vista mantêm o ritmo dos jogos
     const extra = aliveTotal() - interp(TARGET, G.M);
     if (extra >= 1 && G.M > 8 && grng() < Math.min(.8, extra * .12)) {
-      const far = tributes.filter((n) => n.alive && !n.ally && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) > 70);
+      const gente = focos(), far = tributes.filter((n) => n.alive && !n.ally && !n.pessoa && !n.espera && gente.every((p) => dist2d(n, p) > 70));
       if (far.length > 1) {
         far.sort((a, b) => power(a) + grng() * 1.2 - power(b) - grng() * 1.2);
         const loser = far[0];
@@ -2497,22 +2560,23 @@ function director(dt) {
     // presentes da plateia
     if (PL.alive && PL.hp < 40) G.show += .006;
     if (G.show >= 1 && PL.alive) { G.show -= 1; sendGift(); }
+    for (const n of tributes) if (n.alive && n.pessoa) { n.show = (n.show || 0) + (n.hp < 40 ? .006 : 0); if (n.show >= 1) { n.show -= 1; sendGift(n); } }
     // ninguém pode ficar parado demais
-    if (PL.alive && G.quiet > 75 && G.M > 130 && aliveNPCs() > 0) {
-      G.quiet = 20;
-      const pool = tributes.filter((n) => n.alive && !n.ally).sort((a, b) => dist2d(a, PL) - dist2d(b, PL));
+    if (haPessoaViva() && G.quiet > 30 && G.M > 80 && aliveNPCs() > 0) {
+      G.quiet = 6;
+      const f = focos(), alvo = f[Math.floor(grng() * f.length)];
+      const pool = tributes.filter((n) => n.alive && !n.ally && !n.pessoa && !n.espera).sort((a, b) => dist2d(a, alvo) - dist2d(b, alvo));
       const n = pool[0];
       if (n) {
-        if (dist2d(n, PL) > 90) { const a = grng() * 6.283; const x = P.pos.x + Math.cos(a) * 55, z = P.pos.z + Math.sin(a) * 55; if (!blocked(x, z)) { n.x = x; n.z = z; } }
-        n.state = 'move'; goTo(n, P.pos.x, P.pos.z, 4.5); n.think = 12;
-        showTip('Algo se mexe no capim. Alguém está vindo', 4);
+        if (dist2d(n, alvo) > 90) { const a = grng() * 6.283; const x = alvo.x + Math.cos(a) * 55, z = alvo.z + Math.sin(a) * 55; if (!blocked(x, z)) { n.x = x; n.z = z; } }
+        n.state = 'move'; goTo(n, alvo.x, alvo.z, 4.5); n.think = 12;
+        if (alvo === PL) showTip('Algo se mexe no capim. Alguém está vindo', 4);
       }
     }
   }
 
-  if (G.ally && G.ally.ally && aliveTotal() <= 4) {
-    const a = G.ally; a.ally = false; a.hostile = false; a.state = 'move'; a.think = 25; goTo(a, -a.x - 60, -a.z, 7);
-    banner(`${a.name} vai embora`, '“Só um sai daqui. Não quero que seja uma de nós a decidir isso.”', 6000);
+  if (conduz() && aliveTotal() <= 4) for (const a of tributes) if (a.alive && a.ally) {
+    responder(a.ally, { q: 'adeus', v: global(a) }); a.ally = false; a.hostile = false; a.state = 'move'; a.think = 25; goTo(a, -a.x - 60, -a.z, 7);
   }
 
   // anoitecer: homenagem aos caídos
@@ -2525,14 +2589,15 @@ function director(dt) {
   if (!haze.on && G.M > 540 && G.M < 800) { haze.on = true; haze.x = 280; haze.z = -90; banner('A bruma', 'Uma névoa rosada desce da montanha. Não respire.'); }
   if (haze.on) {
     const dx = P.pos.x - haze.x, dz = P.pos.z - haze.z, d = Math.hypot(dx, dz) || 1;
-    haze.x += dx / d * 1.7 * dt; haze.z += dz / d * 1.7 * dt;
+    if (conduz()) { const f = focos()[0], fx = f.x - haze.x, fz = f.z - haze.z, fd = Math.hypot(fx, fz) || 1; haze.x += fx / fd * 2.4 * dt; haze.z += fz / fd * 2.4 * dt; }
+    if (conduz()) for (const n of tributes) if (n.alive && n.pessoa && Math.hypot(n.x - haze.x, n.z - haze.z) < haze.r) damage(n, 3.2 * dt, null, true);
     for (const s of haze.sprites) { const u = s.userData, x = haze.x + u.dx + Math.sin(G.M * .3 + u.ph) * 4, z = haze.z + u.dz; s.visible = true; s.position.set(x, height(x, z) + u.dy, z); }
     if (PL.alive && d < haze.r) { damage(PL, 3.2 * dt, null, true); P.poison = Math.min(1, P.poison + 1.1 * dt); }
-    if (aliveTotal() > interp(TARGET, G.M)) for (const n of tributes) if (n.alive && Math.hypot(n.x - haze.x, n.z - haze.z) < haze.r) damage(n, 3 * dt, null, true);
+    if (aliveTotal() > interp(TARGET, G.M)) for (const n of tributes) if (n.alive && !n.pessoa && Math.hypot(n.x - haze.x, n.z - haze.z) < haze.r) damage(n, 3 * dt, null, true);
     if (G.M > 800) { haze.on = false; haze.sprites.forEach((s) => { s.visible = false; }); }
   }
-  if (G.stage !== 1 && G.M > 110) { G.stage = 1; banner('A caçada', 'O banho de sangue acabou. Sobreviva ao resto.'); }
-  if (G.stage === 1 && G.M > 560) { G.stage = 2; banner('A tempestade', 'A borda da arena começou a se fechar.'); audio.thunder(); }
+  if (G.stage !== 1 && G.M > 110) { G.stage = 1; banner('A caçada', 'A tempestade começou a vir da borda. Fique longe dela.'); }
+  if (G.stage === 1 && G.M > 560) { G.stage = 2; banner('A tempestade aperta', 'Sobrou pouco chão. Todo mundo vai se encontrar.'); audio.thunder(); }
   if (G.stage === 2 && G.M > 900) { G.stage = 3; banner('Última alvorada', 'Só um verá o sol nascer inteiro.'); audio.thunder(); }
   if (G.stage === 3) G.shake = Math.max(G.shake, .03);
 }
@@ -2543,10 +2608,12 @@ function updateEffects(dt) {
   for (let i = lanterns.length - 1; i >= 0; i--) { const l = lanterns[i]; l.userData.t += dt; l.position.y += l.userData.v * dt; l.position.x += Math.sin(l.userData.t * .5 + i) * dt; if (l.userData.t > 40) { scene.remove(l); lanterns.splice(i, 1); } }
   for (let i = gifts.length - 1; i >= 0; i--) {
     const g = gifts[i];
-    g.g.position.y -= 4.5 * dt; g.g.rotation.y += dt;
+    g.g.position.y -= (g.supr ? 6 : 4.5) * dt; g.g.rotation.y += dt;
     if (g.g.position.y <= height(g.x, g.z) + .5) {
       scene.remove(g.g); gifts.splice(i, 1);
-      addPickup('bandagem', g.x, g.z); addPickup(PL.inv.machado ? 'arco' : 'machado', g.x + 1.3, g.z); addPickup('pao', g.x - 1.3, g.z);
+      if (!conduz()) continue;
+      addPickup('bandagem', g.x, g.z); addPickup(PL.inv.machado ? 'arco' : 'machado', g.x + 1.3, g.z);
+      if (g.supr) { addPickup('bandagem', g.x, g.z + 1.6); addPickup('flechas', g.x, g.z - 1.6); addPickup('lanca', g.x + 1.8, g.z + 1.6); } addPickup('pao', g.x - 1.3, g.z);
     }
   }
   const nf = nightF();
@@ -2558,7 +2625,7 @@ let uiAcc = 0;
 function updateGameUI(dt) {
   G.flash = Math.max(0, G.flash - dt * 1.8);
   hurtEl.style.opacity = !PL.alive && !G.watching ? Math.min(.85, .4 + G.deathT * .2).toFixed(3) : Math.max(G.flash, PL.alive && PL.hp < 30 ? .35 + .15 * Math.sin(fogU.uTime.value * 6) : 0).toFixed(3);
-  updateTags();
+  updateTags(); desenharMarcas();
   uiAcc += dt; if (uiAcc < .12) return; uiAcc = 0;
   aliveEl.innerHTML = `${aliveTotal()} <small>vivos</small>`;
   killsEl.textContent = `${G.kills} ${G.kills === 1 ? 'abate' : 'abates'}`;
@@ -2569,16 +2636,19 @@ function updateGameUI(dt) {
   }).join('') + (PL.meds ? `<span class="slot med">${isTouch ? '' : '<kbd>F</kbd>'}bandagem<small>${PL.meds}</small></span>` : '') + (PL.crouch ? '<span class="slot on">agachado</span>' : '');
   if (slots !== weaponEl.dataset.s) { weaponEl.dataset.s = slots; weaponEl.innerHTML = slots; }
   if (TEST) updateTestPanel();
-  const a = canAct() && allyCandidate(), p = canAct() && !a && nearestPickup();
-  promptEl.textContent = a ? `${isTouch ? 'Pegar' : 'E'}: aliar-se a ${a.name}` : p ? `${isTouch ? 'Pegar' : 'E'}: pegar ${ITEM_NAME[p.type]}` : '';
+  const u = canAct() && usoAgora();
+  promptEl.textContent = u ? `${isTouch ? 'Pegar' : 'E'}: ${u.texto}` : '';
+  uiMissoes();
+  if (MULTI) $('skipBtn').hidden = !conduz() || haPessoaViva();
   drawRadar();
 }
 
 function updateGame(dt) {
+  if (MULTI) seguirRede(dt);
   PL.cd -= dt; PL.dodge -= dt;
   if (countdown <= 0) {
     director(dt);
-    for (const n of tributes) if (n.alive) updateNPC(n, dt);
+    if (conduz()) for (const n of tributes) if (n.alive && !n.pessoa) updateNPC(n, dt);
     updateShots(dt);
   }
   updateEffects(dt);
@@ -2600,6 +2670,177 @@ function spectate(dt) {
   camera.lookAt(n.x, n.y + 1.1, n.z);
   P.pos.set(n.x, n.y + EYE, n.z);   // o mundo ao redor (capim, sombras) segue quem está em cena
   $('specInfo').textContent = `assistindo ${n.name} · ${districtName(n.village)} · ${aliveNPCs()} vivos`;
+}
+
+// ---------------------------------------------------------------- sede, fome e missões
+// Cada pessoa tem a sua missão. O que mexe na arena (baú, aliança, prêmio) é pedido a quem conduz.
+const corpo = { sede: 1, fome: 1, acc: 0 };
+const AGUA = [];
+for (let z = -280; z < 400; z += 10) if (height(streamX(z), z) < WATER - .3) AGUA.push({ x: streamX(z), z });
+for (let a = 0; a < 6.28; a += .5) { const x = POND.x + Math.cos(a) * 26, z = POND.z + Math.sin(a) * 26; if (height(x, z) < WATER - .3) AGUA.push({ x, z }); }
+const RUINAS = [[-150, -70], [70, -165], [-60, -190], [205, 95], [-215, 85], [40, 210]].map(([x, z]) => ({ x, z }));
+const distEu = (p) => Math.hypot(p.x - P.pos.x, p.z - P.pos.z);
+const pertoDeMim = (l) => l.reduce((m, p) => (!m || distEu(p) < distEu(m) ? p : m), null);
+const naBeira = () => height(P.pos.x, P.pos.z) < WATER + 1.1 && P.pos.z < CLIFF_Z;
+const dentroDaTempestade = (p, folga = 25) => Math.hypot(p.x, p.z) < G.stormR - folga;
+
+const bau = new THREE.Group();
+bau.add(new THREE.Mesh(new THREE.BoxGeometry(1.3, .7, .8).translate(0, .35, 0), goldMat), new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, 1.3, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(0, .7, 0), goldMat));
+bau.visible = false; scene.add(bau);
+
+const M = { atual: null, espera: 14, feitas: {}, ultima: '', total: 0 };
+const DE = ['do Distrito Federal', 'de São Paulo', 'do Rio de Janeiro', 'de Minas Gerais', 'da Bahia', 'de Pernambuco', 'do Ceará', 'do Pará', 'do Amazonas', 'de Goiás', 'do Amapá', 'do Acre'];
+const nomeCurto = (n) => `${n.name}, ${DE[n.village]}`;
+const MISSOES = {
+  arma: {
+    pode: () => PL.weapon === 'punhos' && WORDER.every((w) => w === 'punhos' || !PL.inv[w]),
+    texto: 'Ache uma arma', feito: () => WORDER.some((w) => w !== 'punhos' && PL.inv[w]),
+    alvo: () => pertoDeMim(pickups.filter((p) => RANK[p.type] && dentroDaTempestade(p))),
+  },
+  agua: { pode: () => corpo.sede < .5, texto: 'Beba água', feito: () => corpo.sede > .9, alvo: () => pertoDeMim(AGUA.filter((p) => dentroDaTempestade(p, 5))) },
+  comida: { pode: () => corpo.fome < .5, texto: 'Ache comida', feito: () => corpo.fome > .55, alvo: () => pertoDeMim(pickups.filter((p) => (p.type === 'pao' || p.type === 'fruta') && dentroDaTempestade(p, 5))) },
+  bau: {
+    pode: () => RUINAS.some((r) => !r.aberta && dentroDaTempestade(r) && distEu(r) > 40),
+    comeca(m) { const l = RUINAS.filter((r) => !r.aberta && dentroDaTempestade(r) && distEu(r) > 40).sort((a, b) => distEu(a) - distEu(b)); m.local = l[Math.floor(Math.random() * Math.min(2, l.length))]; bau.position.set(m.local.x, height(m.local.x, m.local.z), m.local.z); bau.visible = true; },
+    texto: 'Abra o baú escondido nas ruínas', alvo: (m) => m.local, fim() { bau.visible = false; },
+    uso: (m) => distEu(m.local) < 3.2 && { texto: 'abrir o baú', fn() { m.local.aberta = true; pedir({ q: 'bau', x: m.local.x, z: m.local.z }); audio.pick(); cumprir('Baú aberto'); } },
+  },
+  alianca: {
+    pode: () => !meuAliado() && G.M > 45 && G.M < 760 && aliveTotal() > 8 && pickups.some((p) => p.type === 'bandagem'),
+    comeca() { pedir({ q: 'ferido' }); },
+    texto: (m) => !m.quem ? 'Alguém está pedindo ajuda por perto' : PL.meds ? `Leve a bandagem até ${nomeCurto(m.quem)}, e vocês viram aliados` : `${nomeCurto(m.quem)}, topa uma aliança em troca de uma bandagem. Ache uma`,
+    alvo: (m) => !m.quem ? null : PL.meds ? m.quem : pertoDeMim(pickups.filter((p) => p.type === 'bandagem' && dentroDaTempestade(p))) || m.quem,
+    falhou: (m) => m.quem && (!m.quem.alive || m.quem.hostile) && 'Não deu tempo de ajudar', cor: '#7ee8a8',
+    uso: (m) => m.quem && distEu(m.quem) < 3.5 && { texto: PL.meds ? `ajudar ${m.quem.name}` : `${m.quem.name} precisa de uma bandagem`, fn() { if (!PL.meds) return showTip('Você precisa achar uma bandagem', 3); PL.meds--; pedir({ q: 'ajudar', v: global(m.quem) }); } },
+  },
+  cacada: {
+    pode: () => G.M > 90 && PL.weapon !== 'punhos' && tributes.some(presa),
+    comeca(m) { m.quem = tributes.filter(presa).sort((a, b) => distEu(a) - distEu(b))[0]; m.kills = G.kills; },
+    texto: (m) => `Derrube ${nomeCurto(m.quem)}. A plateia paga com um presente`, alvo: (m) => m.quem, cor: '#ff6b7a',
+    feito: (m) => !m.quem.alive && G.kills > m.kills, falhou: (m) => !m.quem.alive && 'Alguém chegou antes de você', premio() { pedir({ q: 'premio' }); },
+  },
+};
+function presa(n) { return n.alive && !n.pessoa && !n.ally && !n.pack && distEu(n) < 170 && dentroDaTempestade(n); }
+const meuAliado = () => tributes.find((n) => n.alive && n.ally === PL);
+
+function comecarMissao(k) { const m = { k, t: 0 }; M.atual = m; M.ultima = k; MISSOES[k].comeca?.(m); audio.tick(); }
+function encerrarMissao(espera) { if (M.atual) MISSOES[M.atual.k].fim?.(); M.atual = null; M.espera = espera; }
+function cumprir(texto) {
+  const k = M.atual.k; M.feitas[k] = (M.feitas[k] || 0) + 1; M.total++; MISSOES[k].premio?.(); encerrarMissao(7);
+  audio.pick(); showTip(`${texto}. Missão cumprida`, 3);
+}
+function escolherMissao() {
+  if (corpo.sede < .4 && MISSOES.agua.alvo()) return 'agua';
+  if (corpo.fome < .35 && MISSOES.comida.alvo()) return 'comida';
+  if (MISSOES.arma.pode()) return 'arma';
+  if (corpo.sede < .5) return 'agua';
+  const l = ['alianca', 'bau', 'cacada'].filter((k) => MISSOES[k].pode()).sort((a, b) => (M.feitas[a] || 0) - (M.feitas[b] || 0) || (a === M.ultima) - (b === M.ultima));
+  return l[0] || (corpo.fome < .6 ? 'comida' : null);
+}
+function cuidarMissoes(dt) {
+  if (!canAct() || !PL.alive) return;
+  // o corpo cobra: água dura uns 3 minutos, comida uns 5
+  if (!G.god) { corpo.sede = Math.max(0, corpo.sede - dt / (P.hs > 7 ? 130 : 200)); corpo.fome = Math.max(0, corpo.fome - dt / 300); }
+  corpo.acc += dt;
+  if (corpo.acc > 2) {
+    corpo.acc = 0;
+    const d = (corpo.sede <= 0 ? 3 : 0) + (corpo.fome <= 0 ? 2 : 0);
+    if (d) { showTip(corpo.sede <= 0 ? 'Você está desidratado. Procure água' : 'Você está fraco de fome', 2.5); if (conduz()) damage(PL, d, null, true); else pedir({ q: 'fraqueza', d }); }
+  }
+  const m = M.atual, c = m && MISSOES[m.k];
+  if (!m) { M.espera -= dt; if (M.espera <= 0) { const k = escolherMissao(); if (k) comecarMissao(k); else M.espera = 4; } return; }
+  m.t += dt;
+  // sede e fome passam na frente do resto
+  if (corpo.sede < .22 && m.k !== 'agua' && MISSOES.agua.alvo()) return encerrarMissao(0);
+  if (c.feito?.(m)) return cumprir(m.k === 'agua' ? 'Sede resolvida' : m.k === 'comida' ? 'Barriga cheia' : m.k === 'arma' ? 'Armado' : 'A plateia adorou');
+  const f = c.falhou?.(m); if (f) { showTip(f, 3); return encerrarMissao(6); }
+  if (m.t > 110 || (m.t > 6 && !c.alvo(m)) || (m.local && !dentroDaTempestade(m.local, 5))) encerrarMissao(3);
+}
+
+// pedidos a quem conduz; `n` é quem pediu (PL ou o corpo de outra pessoa)
+const pedir = (d) => { if (conduz()) atender(PL, d); else paraConduz({ t: 'pedido', ...d }); };
+const responder = (n, d) => { if (n === PL) resposta(d); else mandar({ t: 'resposta', ...d }, [n.pessoa]); };
+function atender(n, d) {
+  if (!n?.alive) return;
+  if (d.q === 'bau' && Number.isFinite(d.x) && Number.isFinite(d.z) && Math.hypot(n.x - d.x, n.z - d.z) < 9) ['bandagem', Math.random() < .5 ? 'lanca' : 'arco', 'pao', 'flechas'].forEach((t, i) => addPickup(t, d.x + Math.cos(i * 1.57) * 2, d.z + Math.sin(i * 1.57) * 2));
+  if (d.q === 'premio') sendGift(n);
+  if (d.q === 'fraqueza') damage(n, Math.min(5, Math.max(0, +d.d || 0)), null, true);
+  if (d.q === 'ferido') {
+    const l = tributes.filter((v) => v.alive && !v.pessoa && !v.ally && !v.pack && !v.hostile && !v.espera && dentroDaTempestade(v, 40)), nota = (v) => Math.abs(dist2d(v, n) - 70) - (v.village === (n === PL ? PL.village : n.village) ? 400 : 0);
+    const v = l.sort((a, b) => nota(a) - nota(b))[0]; if (!v) return responder(n, { q: 'ninguem' });
+    v.espera = 115; v.hp = Math.min(v.hp, 40); v.target = null; v.state = 'hide'; v.windup = 0; goTo(v, v.x, v.z, 0);
+    responder(n, { q: 'ferido', v: global(v) });
+  }
+  if (d.q === 'ajudar') {
+    const v = doGlobal(d.v); if (!v?.alive || v.isPlayer || v.pessoa || v.ally || v.hostile || dist2d(v, n) > 8) return responder(n, { q: 'recusou' });
+    v.espera = 0; v.hp = 85; v.ally = n; v.target = null; v.think = 0; responder(n, { q: 'aliou', v: d.v });
+  }
+}
+function resposta(d) {
+  const v = d.v === undefined ? null : doGlobal(d.v), m = M.atual;
+  if (d.q === 'ferido' && m?.k === 'alianca') m.quem = v;
+  if (d.q === 'ninguem' && m?.k === 'alianca') encerrarMissao(2);
+  if (d.q === 'recusou') { PL.meds++; showTip('Não aceitou a aliança', 3); if (m?.k === 'alianca') encerrarMissao(5); }
+  if (d.q === 'aliou' && v) { v.ally = PL; G.achievements.add('Ninguém solta a mão'); if (m?.k === 'alianca') cumprir(`${v.name} agora luta do seu lado`); }
+  if (d.q === 'adeus' && v) { v.ally = false; despedida(v); }
+}
+const despedida = (a) => banner(`${a.name} vai embora`, '“Só um sai daqui. Não quero que seja um de nós a decidir isso.”', 6000);
+function soltarAliados(dono) { for (const n of tributes) if (n.ally === dono) { n.ally = false; n.think = 0; } }
+
+// suprimentos: caem num ponto que todo mundo vê, e os rivais também vão atrás
+const supr = { prox: 55, atual: null };
+function cairSuprimento(x, z, alt) { supr.atual = { x, z, t: 0 }; descerPresente(x, z, false, alt); showTip('Suprimentos caindo. Todo mundo está vendo', 5); audio.gong(); }
+function cuidarSuprimentos(dt) {
+  if (supr.atual && (supr.atual.t += dt) > 60) supr.atual = null;
+  if (!conduz() || (supr.prox -= dt) > 0 || G.M > 960) return;
+  supr.prox = 80;
+  const f = focos(), c = f[Math.floor(Math.random() * f.length)], R = Math.min(G.stormR * .7, 240);
+  for (let i = 0; i < 40; i++) {
+    const a = Math.random() * 6.283, r = 60 + Math.random() * 60; let x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; const d = Math.hypot(x, z); if (d > R) { x *= R / d; z *= R / d; }
+    if (blocked(x, z) || Math.hypot(x, z) < 12) continue;
+    cairSuprimento(x, z, 70); mandar({ t: 'suprimento', x: dec(x), z: dec(z) });
+    const perto = tributes.filter((n) => n.alive && !n.pessoa && !n.ally && !n.espera).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)).slice(0, 5);
+    for (const n of perto) { n.state = 'move'; n.target = null; goTo(n, x + (Math.random() - .5) * 8, z + (Math.random() - .5) * 8, 5.5); n.think = 9 + Math.random() * 3; }
+    return;
+  }
+}
+
+// marcadores na tela: apontam a missão, os suprimentos e o aliado, mesmo fora do campo de visão
+const marcasEl = [...Array(3)].map(() => { const d = document.createElement('div'); d.className = 'marca'; d.hidden = true; d.innerHTML = '<i></i><b></b>'; $('tags').append(d); return d; });
+function marcas() {
+  const l = [], m = M.atual, a = m && MISSOES[m.k].alvo(m), al = meuAliado();
+  if (a) l.push([a, '', MISSOES[m.k].cor || '#f2c76b']);
+  if (supr.atual) l.push([supr.atual, 'suprimentos ', '#3fd0c9']);
+  if (al && distEu(al) > 14) l.push([al, al.name + ' ', '#7ee8a8']);
+  return l;
+}
+function desenharMarcas() {
+  const l = canAct() ? marcas() : [], usados = [];
+  marcasEl.forEach((el, i) => {
+    el.hidden = !l[i]; if (!l[i]) return;
+    const [p, nome, cor] = l[i], d = distEu(p); vA.set(p.x, Math.max(height(p.x, p.z), WATER) + 2.6, p.z).project(camera);
+    let x = vA.x, y = vA.y; const atras = vA.z > 1; if (atras) { x = -x; y = -.6; }
+    if (atras || Math.abs(x) > .92) { x = Math.sign(x || 1) * .92; y = Math.max(-.5, Math.min(.5, y)); }
+    y = Math.max(-.3, Math.min(.72, y));
+    for (const u of usados) if (Math.abs(u[0] - x) < .2 && Math.abs(u[1] - y) < .12) y = u[1] + .13;   // rótulos não ficam um em cima do outro
+    usados.push([x, y]);
+    el.style.transform = `translate(-50%, -100%) translate(${(x * .5 + .5) * innerWidth}px, ${(-y * .5 + .5) * innerHeight}px)`; el.style.setProperty('--m', cor);
+    el.children[1].textContent = `${nome}${Math.round(d)} m`;
+  });
+}
+function uiMissoes() {
+  const m = M.atual, el = $('missao'), t = !canAct() || !m ? '' : typeof MISSOES[m.k].texto === 'function' ? MISSOES[m.k].texto(m) : MISSOES[m.k].texto;
+  el.hidden = !t; if (el.textContent !== t) el.textContent = t;
+  $('sede').style.transform = `scaleX(${corpo.sede.toFixed(3)})`; $('sede').classList.toggle('low', corpo.sede < .25);
+  $('fome').style.transform = `scaleX(${corpo.fome.toFixed(3)})`; $('fome').classList.toggle('low', corpo.fome < .25);
+}
+// o que a tecla E faz agora, em ordem de prioridade
+function usoAgora() {
+  const m = M.atual, u = m && MISSOES[m.k].uso?.(m); if (u) return u;
+  const a = allyCandidate(); if (a) return { texto: `aliar-se a ${a.name}`, fn() { a.target = null; atender(PL, { q: 'ajudar', v: global(a) }); if (a.ally) showTip(`${a.name} entrou numa aliança com você`, 5); } };
+  const p = nearestPickup(); if (p) return { texto: `pegar ${ITEM_NAME[p.type]}`, fn() { pegarItem(p); } };
+  if (naBeira() && corpo.sede < .92) return { texto: 'beber água', fn() { corpo.sede = 1; audio.step(1.2, true); showTip('Água fresca', 2); } };
+  return null;
 }
 
 // ---------------------------------------------------------------- controles
@@ -2635,7 +2876,7 @@ toggleKeys(true);
 setTimeout(() => { if (!keysTouched) toggleKeys(false); }, 75000);
 
 // modo teste: pular fases, acelerar o tempo, ficar invulnerável
-const STAGES = [[0, 'Banho de sangue'], [110, 'A caçada'], [452, 'Entardecer e homenagem'], [545, 'Noite e névoa rosa'], [600, 'Tempestade'], [900, 'Última alvorada'], [1040, 'Duelo final']];
+const STAGES = [[0, 'Banho de sangue'], [110, 'A caçada'], [452, 'Entardecer e homenagem'], [545, 'Noite e névoa rosa'], [600, 'Tempestade aperta'], [900, 'Última alvorada'], [1040, 'Duelo final']];
 const stageAt = (m) => STAGES.filter(([t]) => t <= m).pop()[1];
 function startTest() { G.god = true; $('testPanel').hidden = false; toggleKeys(false); }
 function fastForward(to) {
@@ -2678,7 +2919,7 @@ for (const b of document.querySelectorAll('#testPanel button')) b.addEventListen
 $('testBtn').addEventListener('click', () => { TEST = true; begin(); });
 $('shareBtn').addEventListener('click', share);
 $('saveBtn').addEventListener('click', saveImage);
-$('againBtn').addEventListener('click', () => { location.href = location.pathname + (TEST ? '?teste' : ''); });
+$('againBtn').addEventListener('click', () => { if (MULTI) return parent.postMessage({ tipo: 'recreio:sair' }, '*'); location.href = location.pathname + (TEST ? '?teste' : ''); });
 $('watchBtn').addEventListener('click', () => { $('end').hidden = true; hud.hidden = false; $('spec').hidden = false; G.watching = true; });
 $('skipBtn').addEventListener('click', () => {
   // resolve o resto da arena de uma vez
@@ -2686,7 +2927,245 @@ $('skipBtn').addEventListener('click', () => {
   while (l.length > 1) { l.sort((a, b) => power(a) + Math.random() - power(b) - Math.random()); kill(l.shift(), l[0]); }
   checkEnd();
 });
-if (DEBUG) window.__arena = { G, PL, P, tributes, pickups, shots, attack, throwWeapon, interact, kill, damage, selectWeapon, begin: (t) => { if (t) TEST = true; begin(); }, testKey, fastForward, resultText, scoreImage, skip: (s) => { countdown = 0; for (let t = 0; t < s && !G.over; t += .1) updateGame(.1); } };
+if (DEBUG) window.__arena = { G, M, MISSOES, corpo, supr, usoAgora, cuidarMissoes, comecarMissao, PL, P, tributes, pickups, shots, attack, throwWeapon, interact, kill, damage, selectWeapon, begin: (t) => { if (t) TEST = true; begin(); }, testKey, fastForward, resultText, scoreImage, skip: (s) => { countdown = 0; for (let t = 0; t < s && !G.over; t += .1) updateGame(.1); } };
+
+// ---------------------------------------------------------------- várias pessoas
+// O jogo não abre conexão nenhuma: fala por postMessage com o site que o abriu (o Recreio), que faz a rede.
+//   daqui pra lá: { tipo: 'sala:oi' } · { tipo: 'sala:enviar', para: [ids] | null, d }
+//   de lá pra cá: { tipo: 'sala:gente', eu, gente: [ids em ordem de chegada] } · { tipo: 'sala:msg', de, d }
+// Quem chegou primeiro conduz: roda os rivais, o dano e os itens, e manda o retrato da arena 10 vezes por segundo.
+// Se essa pessoa sai, a próxima da lista continua de onde parou.
+//
+// Vaga: 0 a 46 são as posições de `tributes`; 47 é a plataforma oeste, de quem começou conduzindo.
+// Ninguém desenha o próprio corpo, então na minha tela o corpo da minha vaga mostra a vaga 47.
+const OESTE = 47, ORDEM_VAGAS = [OESTE, 23, 24, 22, 25, 21, 26, 20, 27, 19, 28, 18];
+const rede = { eu: null, gente: [], prontos: new Map(), vagas: {}, minha: OESTE, comecou: false, eraConduz: false, envio: 0, retrato: 0, golpe: 0, pronto: false, corpo: null };
+// só conduz quem está dentro da partida; antes dela, quem chegou primeiro
+const condutor = () => rede.gente.find((id) => Object.values(rede.vagas).some((v) => v[0] === id)) || rede.gente[0];
+const conduz = () => !MULTI || condutor() === rede.eu;
+const mandar = (d, para = null) => { if (MULTI) parent.postMessage({ tipo: 'sala:enviar', para, d }, '*'); };
+const paraConduz = (d) => mandar(d, [condutor()]);
+const doGlobal = (g) => g === rede.minha ? PL : tributes[g === OESTE ? rede.minha : g] || null;
+const global = (v) => !v ? null : v.isPlayer ? rede.minha : v.i === rede.minha ? OESTE : v.i;
+const dePessoa = (id) => tributes.find((n) => n.pessoa === id);
+const haPessoaViva = () => PL.alive || tributes.some((n) => n.alive && n.pessoa);
+const dec = (v) => Math.round(v * 100) / 100;
+
+function pintarCorpo(n) {
+  const c = new THREE.Color(), col = VILLAGES[n.village][1];
+  body.torso.setColorAt(n.i, c.set(col)); body.armL.setColorAt(n.i, c.set(col).multiplyScalar(.85)); body.armR.setColorAt(n.i, c);
+  c.set(col).multiplyScalar(.28); body.legL.setColorAt(n.i, c); body.legR.setColorAt(n.i, c);
+  for (const k in body) body[k].instanceColor.needsUpdate = true;
+}
+// quem ocupa cada vaga: { vaga: [id, nome] }
+function aplicarVagas(vagas) {
+  rede.vagas = vagas;
+  for (const n of tributes) {
+    const p = vagas[global(n)];
+    n.pessoa = p && rede.gente.includes(p[0]) ? p[0] : null;
+    if (p) n.name = p[1];
+  }
+}
+function anunciarVagas() { mandar({ t: 'vagas', v: rede.vagas }); }
+
+function ocuparVaga(vaga, nome) {
+  rede.minha = vaga; HERO = PL.name = nome;
+  PL.village = vaga === OESTE ? 11 : Math.floor(vaga / 4);
+  if (vaga !== OESTE) {
+    const pl = plates[vaga < PLATES / 2 ? vaga : vaga + 1], n = tributes[vaga], oeste = plates[PLATES / 2];
+    startPlate = pl; P.pos.set(pl.x, pl.y + EYE, pl.z); P.yaw = Math.atan2(pl.x, pl.z);
+    n.village = 11; n.pack = false; n.x = n.nx = oeste.x; n.z = n.nz = oeste.z; n.y = n.ny = oeste.y; n.yaw = n.nyaw = Math.atan2(-oeste.x, -oeste.z); pintarCorpo(n);
+  }
+}
+const itensAgora = () => pickups.map((p) => [p.id, TIPOS_ITEM.indexOf(p.type), Math.round(p.x * 10), Math.round(p.z * 10)]);
+const TIPOS_ITEM = ['faca', 'machado', 'lanca', 'arco', 'flechas', 'pao', 'bandagem', 'fruta'];
+function mandarItens(id) { const l = itensAgora(); for (let i = 0; i < l.length; i += 90) mandar({ t: 'itens', novo: i === 0, l: l.slice(i, i + 90) }, [id]); }
+
+// quem conduz dá a partida
+function comecarTodos() {
+  const prontos = rede.gente.filter((id) => id === rede.eu || rede.prontos.has(id)).slice(0, ORDEM_VAGAS.length), v = {};
+  prontos.forEach((id, i) => { v[ORDEM_VAGAS[i]] = [id, id === rede.eu ? NOME : rede.prontos.get(id)]; });
+  rede.comecou = rede.pronto = true; ocuparVaga(OESTE, NOME); aplicarVagas(v);
+  for (const id of prontos) if (id !== rede.eu) { mandarItens(id); }
+  mandar({ t: 'comeca', v, c: 10 }, prontos.filter((id) => id !== rede.eu));
+  anunciarVagas(); begin();
+}
+// quem chega depois assume o corpo de um rival vivo (ou volta pro próprio, se só caiu a conexão)
+function encaixar(id, nome) {
+  const livres = tributes.filter((n) => n.alive && !n.pessoa), n = livres.find((x) => x.name === nome) || livres[Math.floor(Math.random() * livres.length)];
+  if (!n || aliveTotal() < 4 || G.over) return mandar({ t: 'tarde' }, [id]);
+  const g = global(n); n.pessoa = id; n.name = nome; n.hp = Math.max(n.hp, 70); n.target = null; n.windup = 0; n.ally = false; n.espera = 0;
+  rede.vagas[g] = [id, nome]; mandarItens(id);
+  mandar({ t: 'comeca', v: rede.vagas, c: Math.max(0, countdown), M: G.M, T: Math.round(G.T), pos: [dec(n.x), dec(n.z)], arma: n.weapon, hp: n.hp, mortos: Array.from({ length: 48 }, (_, k) => k).filter((k) => !doGlobal(k)?.alive) }, [id]);
+  anunciarVagas(); announce(`${nome} entrou na arena`);
+}
+function entrar(d) {
+  const minha = Object.keys(d.v).find((k) => d.v[k][0] === rede.eu); if (minha === undefined) return;
+  const jaJogava = rede.comecou; rede.comecou = true;
+  if (!jaJogava) ocuparVaga(+minha, NOME);
+  aplicarVagas(d.v);
+  if (jaJogava) return;
+  begin(); countdown = d.c; lastTick = Math.ceil(d.c) + 1; if (!d.c) countEl.hidden = true;
+  if (d.M !== undefined) {
+    G.M = d.M; G.T = d.T || 0; PL.hp = d.hp; if (d.arma !== 'punhos') { PL.inv[d.arma] = 1; PL.weapon = d.arma; if (d.arma === 'arco') PL.arrows = 8; }
+    P.pos.set(d.pos[0], height(d.pos[0], d.pos[1]) + EYE, d.pos[1]);
+    for (const g of d.mortos) { const n = doGlobal(g); if (n && !n.isPlayer) { n.alive = false; n.hp = 0; n.deadT = 99; } }
+    G.stage = G.M > 900 ? 3 : G.M > 560 ? 2 : G.M > 110 ? 1 : 0; if (G.M > 455) G.dusk = 1;
+  }
+}
+
+// retrato da arena: 10 bytes por vaga
+function mandarRetrato() {
+  const b = new DataView(new ArrayBuffer(480));
+  for (let g = 0; g < 48; g++) {
+    const n = doGlobal(g), o = g * 10; if (!n) continue;
+    const eu = n.isPlayer, morto = eu && !PL.alive && rede.corpo, x = morto ? morto[0] : n.x, z = morto ? morto[1] : n.z, y = morto ? morto[2] : eu ? P.pos.y - EYE : n.y;
+    const yaw = eu ? P.yaw + Math.PI : n.yaw, bate = eu ? PL.swing > .35 : n.windup > 0;
+    b.setInt16(o, Math.round(x * 40)); b.setInt16(o + 2, Math.round(z * 40)); b.setInt16(o + 4, Math.round(y * 40));
+    b.setUint8(o + 6, Math.round(((yaw / 6.28319) % 1 + 1) % 1 * 255)); b.setUint8(o + 7, n.alive ? Math.min(255, Math.max(1, Math.ceil(n.hp))) : 0);
+    b.setUint8(o + 8, WORDER.indexOf(n.weapon) | (bate ? 8 : 0) | (n.crouch ? 16 : 0)); b.setUint8(o + 9, Math.min(255, Math.round((eu ? P.hs : n.speed) * 10)));
+  }
+  mandar({ t: 'r', M: dec(G.M), c: dec(Math.max(0, countdown)), b: haze.on ? [dec(haze.x), dec(haze.z)] : 0, d: btoa(String.fromCharCode(...new Uint8Array(b.buffer))) });
+}
+function lerRetrato(d) {
+  if (!rede.comecou || G.over) return;
+  if (countdown > 0) { if (Math.abs(countdown - d.c) > .4) countdown = Math.max(.01, d.c); } else if (d.c <= 0) G.M = Math.abs(G.M - d.M) > 1.5 ? d.M : G.M + (d.M - G.M) * .1;
+  if (d.b) { haze.x = d.b[0]; haze.z = d.b[1]; }
+  const s = atob(d.d), b = new DataView(Uint8Array.from(s, (c) => c.charCodeAt(0)).buffer);
+  for (let g = 0; g < 48; g++) {
+    const n = doGlobal(g), o = g * 10, hp = b.getUint8(o + 7); if (!n) continue;
+    if (n.isPlayer) {
+      if (!PL.alive || !hp) continue;
+      const caiu = PL.hp - hp; if (caiu > 1) { G.flash = Math.min(1, .35 + caiu * .05); if (caiu > 4) { G.shake = Math.min(.5, G.shake + caiu * .012); audio.hurt(); } }
+      PL.hp = hp; continue;
+    }
+    if (n.alive && n.hp - hp > 5 && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 60) petals.burst(n.x, n.y + 1.25, n.z, '#e5233f');
+    n.nx = b.getInt16(o) / 40; n.nz = b.getInt16(o + 2) / 40; n.ny = b.getInt16(o + 4) / 40; n.nyaw = b.getUint8(o + 6) / 255 * 6.28319;
+    if (hp) n.hp = hp;
+    const f = b.getUint8(o + 8); n.weapon = WORDER[f & 7] || 'punhos'; n.windup = f & 8 ? .2 : 0; n.crouch = !!(f & 16); n.cd = 0; n.nspeed = b.getUint8(o + 9) / 10;
+  }
+}
+// aproxima quem vem da rede da última posição recebida
+function seguirRede(dt) {
+  const k = 1 - Math.exp(-11 * dt), eu = conduz();
+  for (const n of tributes) {
+    if (!n.alive || n.nx === undefined || (eu && !n.pessoa)) continue;
+    if (Math.hypot(n.nx - n.x, n.nz - n.z) > 14) { n.x = n.nx; n.z = n.nz; n.y = n.ny; }
+    n.x += (n.nx - n.x) * k; n.z += (n.nz - n.z) * k; n.y += (n.ny - n.y) * k; n.speed = n.nspeed || 0;
+    n.yaw += Math.atan2(Math.sin(n.nyaw - n.yaw), Math.cos(n.nyaw - n.yaw)) * k;
+    if (eu && n.windup > 0) n.windup -= dt;
+  }
+}
+function tiqueRede(dt) {
+  if (!MULTI || !started) return;
+  rede.envio += dt; rede.retrato += dt;
+  if (conduz()) { if (rede.retrato >= .1 && !G.over) { rede.retrato = 0; mandarRetrato(); } }
+  else if (PL.alive && rede.envio >= .08) {
+    rede.envio = 0;
+    paraConduz({ t: 'eu', x: dec(P.pos.x), z: dec(P.pos.z), y: dec(P.pos.y - EYE), a: dec(P.yaw + Math.PI), s: dec(P.hs), c: PL.crouch ? 1 : 0, w: PL.weapon, g: rede.golpe });
+  }
+}
+
+// alguém entrou, saiu, ou a condução mudou de mão
+function mudouGente() {
+  if (!rede.comecou) return atualizarEspera();
+  for (const n of tributes) if (n.pessoa && !rede.gente.includes(n.pessoa)) {
+    announce(`${n.name} saiu. A arena assumiu o corpo.`);
+    delete rede.vagas[global(n)]; n.pessoa = null; n.target = null; n.state = 'idle'; n.think = .5; n.windup = 0; soltarAliados(n);
+  }
+  if (conduz() && !rede.eraConduz) for (const n of tributes) { n.windup = 0; n.cd = .5; n.think = Math.random() * .5; if (n.weapon === 'arco' && !n.arrows) n.arrows = 5; }
+  if (conduz()) { anunciarVagas(); checkEnd(); }
+  rede.eraConduz = conduz();
+}
+function atualizarEspera() {
+  if (!MULTI || started) return;
+  const b = $('startBtn'), esperando = $('espera'), n = rede.gente.filter((id) => id !== rede.eu && rede.prontos.has(id)).length + 1;
+  const nomes = rede.gente.filter((id) => id !== rede.eu).map((id) => rede.prontos.get(id) || 'alguém carregando');
+  if (!rede.eu) { b.disabled = true; b.textContent = 'Conectando'; return; }
+  b.disabled = rede.pronto && !conduz();
+  b.textContent = conduz() ? (n > 1 ? `Começar com ${n} pessoas` : 'Começar sem esperar') : rede.pronto ? `Esperando ${rede.prontos.get(condutor()) || 'quem abriu a sala'} começar` : 'Entrar na arena';
+  esperando.textContent = nomes.length ? `Com você: ${nomes.join(', ')}` : 'Só você por aqui. Quem entrar depois assume o corpo de um rival.';
+}
+
+const receber = {
+  pronto(id, d) {
+    const nome = String(d.nome || 'Alguém').slice(0, 14); rede.prontos.set(id, nome);
+    if (!d.eco) mandar({ t: 'pronto', nome: NOME, eco: 1 }, [id]);
+    if (d.quer && conduz() && rede.comecou && !dePessoa(id)) encaixar(id, nome);
+    atualizarEspera();
+  },
+  comeca(id, d) { if (!rede.comecou || !conduz()) entrar(d); },
+  tarde() { $('espera').textContent = 'A partida já está no fim. Volte pro pátio e espere a próxima.'; },
+  vagas(id, d) { if (rede.comecou ? conduz() : false) return; if (rede.comecou) aplicarVagas(d.v); else { rede.vagas = d.v; atualizarEspera(); } },
+  itens(id, d) {
+    if (conduz()) return;
+    if (d.novo) while (pickups.length) takePickup(pickups[0]);
+    for (const [i, t, x, z] of d.l) if (TIPOS_ITEM[t]) addPickup(TIPOS_ITEM[t], x / 10, z / 10, i);
+  },
+  r(id, d) { if (id === condutor() && !conduz()) lerRetrato(d); },
+  item(id, d) { if (id === condutor() && ITEM_GEO[d.i[1]] && !pickups.some((p) => p.id === d.i[0])) addPickup(d.i[1], d.i[2], d.i[3], d.i[0]); },
+  some(id, d) { if (id !== condutor()) return; const p = pickups.find((q) => q.id === d.i); if (p) takePickup(p); },
+  pegou(id, d) { if (id === condutor() && PL.alive) ganhar(d.i); },
+  acerto(id) { if (id === condutor()) marcaAcerto(); },
+  curou(id, d) { if (id === condutor()) PL.hp = d.hp; },
+  tiro(id, d) { const dono = doGlobal(d.o); if (id === condutor() && dono && !dono.isPlayer && WEAPONS[d.w]) { launch(dono, d.w, ...d.p, d.v, 0); if (d.w === 'arco' && Math.hypot(d.p[0] - P.pos.x, d.p[2] - P.pos.z) < 40) audio.bow(); } },
+  caiu(id, d) {
+    if (id !== condutor() || conduz()) return;
+    const v = doGlobal(d.v), por = d.b === null ? null : doGlobal(d.b); if (!v || !v.alive) return;
+    if (v.isPlayer) { PL.hp = 0; playerDies(por); } else kill(v, por, d.h);
+  },
+  suprimento(id, d) { if (id === condutor()) cairSuprimento(d.x, d.z, 70); },
+  resposta(id, d) { if (id === condutor()) resposta(d); },
+  pedido(id, d) { if (conduz()) atender(dePessoa(id), d); },
+  presente(id, d) { if (id === condutor()) descerPresente(d.x, d.z, d.p === rede.eu); },
+  fim(id, d) { if (id === condutor() && !G.over) { G.winner = d.g === null ? null : doGlobal(d.g); if (!G.place) G.place = aliveNPCs() + 1; finish(); } },
+  // daqui pra baixo só interessa a quem conduz
+  eu(id, d) {
+    const n = conduz() && dePessoa(id); if (!n || !n.alive || ![d.x, d.y, d.z, d.a, d.s].every(Number.isFinite)) return;
+    n.nx = d.x; n.nz = d.z; n.ny = d.y; n.nyaw = d.a; n.nspeed = Math.min(25, d.s); n.hs = n.nspeed; n.crouch = !!d.c; if (WEAPONS[d.w]) n.weapon = d.w;
+    if (d.g !== n.golpe) { if (n.golpe !== undefined) n.windup = .22; n.golpe = d.g; }
+  },
+  golpe(id, d) {
+    const n = conduz() && dePessoa(id), v = doGlobal(d.v), w = WEAPONS[d.w]; if (!n?.alive || !v?.alive || v === n || !w) return;
+    if (dist2d(n, v) > w.range + 3.5) return;   // folga pro atraso da rede
+    damage(v, w.dmg * Math.min(2, Math.max(0, +d.m || 0)), n);
+    if (v.alive && !v.isPlayer && !v.pessoa) { const a = Math.atan2(v.x - n.x, v.z - n.z); v.x += Math.sin(a) * .7; v.z += Math.cos(a) * .7; }
+  },
+  atirar(id, d) { const n = conduz() && dePessoa(id), w = WEAPONS[d.w]; if (n?.alive && w?.throwSpeed && Array.isArray(d.p) && d.p.length === 6 && d.p.every(Number.isFinite)) launch(n, d.w, ...d.p, w.throwSpeed, w.throwDmg); },
+  pegar(id, d) {
+    const n = conduz() && dePessoa(id), p = pickups.find((q) => q.id === d.i); if (!n?.alive || !p || dist2d(n, p) > 5) return;
+    if (p.type === 'pao') n.hp = Math.min(100, n.hp + 20);
+    mandar({ t: 'pegou', i: p.type }, [id]); takePickup(p);
+  },
+  curar(id) { const n = conduz() && dePessoa(id); if (n?.alive) { n.hp = Math.min(100, n.hp + 45); mandar({ t: 'curou', hp: Math.ceil(n.hp) }, [id]); } },
+};
+const ANTES = ['pronto', 'comeca', 'tarde', 'vagas', 'itens'];   // o que vale para quem ainda não entrou na partida
+if (MULTI) {
+  addEventListener('message', (e) => {
+    if (e.source !== parent || !e.data) return;
+    const m = e.data;
+    if (m.tipo === 'sala:gente' && Array.isArray(m.gente)) {
+      const novoEu = rede.eu !== m.eu, novos = m.gente.filter((id) => !rede.gente.includes(id) && id !== m.eu);
+      rede.eu = m.eu; rede.gente = m.gente;
+      if (rede.pronto && (novoEu || novos.length)) mandar({ t: 'pronto', nome: NOME, quer: novoEu && (!started || PL.alive) ? 1 : 0 }, novoEu ? null : novos);
+      mudouGente();
+    }
+    if (m.tipo === 'sala:msg' && m.d && Object.hasOwn(receber, m.d.t) && (rede.comecou || ANTES.includes(m.d.t)) && m.de !== rede.eu && rede.gente.includes(m.de)) receber[m.d.t](m.de, m.d);
+  });
+  // com a aba escondida o navegador para de desenhar; quem conduz continua a partida mesmo assim
+  const relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'])));
+  relogio.onmessage = () => { if (document.hidden && started && !G.over && conduz()) { if (countdown > 0) updateCountdown(.1); updateGame(.1); tiqueRede(.1); } };
+  $('testBtn').hidden = true; $('againBtn').textContent = 'Voltar pro pátio'; $('skipBtn').hidden = true;
+  document.querySelector('.tribute strong').textContent = NOME; document.querySelector('.tribute .district').id = 'espera'; document.querySelector('.tribute q').textContent = 'Seus amigos também estão entre os 48. Só um sai.';
+  document.querySelector('.cta + .small').textContent = 'Uma partida leva uns 10 minutos. Use fones.';
+  atualizarEspera(); parent.postMessage({ tipo: 'sala:oi' }, '*');
+}
+function cliqueComecar() {
+  if (!MULTI) return begin();
+  audio.init();
+  if (conduz()) return comecarTodos();
+  rede.pronto = true; mandar({ t: 'pronto', nome: NOME, quer: 1 }); atualizarEspera();
+}
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
@@ -2708,7 +3187,7 @@ function frame() {
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05);
   if (rawDt < .5) adaptResolution(rawDt);
   const t = (fogU.uTime.value += dt);
-  const live = started && !paused;
+  const live = started && (!paused || MULTI);   // com mais gente a arena não para
   const el = updateSun();
   crystal.rotation.y = t * .5; crystal.position.y = height(0, 0) + 5.4 + Math.sin(t * 1.2) * .25;
 
@@ -2717,10 +3196,12 @@ function frame() {
     if (!G.dead && !G.over) updatePlayer(dt);
     else if (G.dead && !G.watching) deathCam(dt);
     // a arena segue viva depois da sua queda; assistindo, anda 4× mais rápido
-    const steps = (G.watching ? 4 : 1) * tst.speed;
+    const steps = (MULTI ? (conduz() && !haPessoaViva() ? 4 : 1) : G.watching ? 4 : 1) * tst.speed;
     for (let i = 0; i < steps && !G.over; i++) updateGame(dt);
     if (G.watching && !G.over) spectate(dt);
     if (G.over) { $('spec').hidden = true; updateEffects(dt); }
+    if (!G.over) cuidarMissoes(dt);
+    tiqueRede(dt);
     updateView(dt);
     updateGameUI(dt);
   }

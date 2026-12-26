@@ -14,15 +14,17 @@ cd clareira-amanhecer
 python3 -m http.server
 ```
 
-Depois abra <http://localhost:8000>. Uma partida leva de 15 a 20 minutos.
+Depois abra <http://localhost:8000>. Uma partida leva uns 10 minutos.
 
 ## A partida
 
 1. Você começa numa plataforma, cercado pelos outros 47. Depois de dez segundos soa o gongo.
 2. As armas ficam em volta do Relicário, no centro. Dá para correr até lá ou fugir.
-3. O pólen das flores vermelhas, a névoa rosa da noite e a tempestade do fim também machucam.
-4. Lia, do seu distrito, aceita uma aliança se você chegar perto sem atacar.
-5. Quando você cai ou vence, sai um cartão com o resultado para compartilhar.
+3. O pólen das flores vermelhas, a névoa rosa da noite e a tempestade que vem da borda também machucam.
+4. Água e comida acabam: beba no riacho ou no lago e procure pão e frutas. As missões no alto da tela apontam o caminho e rendem armas, presentes e aliados.
+5. Suprimentos caem do céu de tempos em tempos, e os rivais também correm atrás.
+6. Lia, do seu distrito, aceita uma aliança se você chegar perto sem atacar.
+7. Quando você cai ou vence, sai um cartão com o resultado para compartilhar.
 
 ## Controles
 
@@ -34,7 +36,7 @@ Depois abra <http://localhost:8000>. Uma partida leva de 15 a 20 minutos.
 | Clique | golpear |
 | Botão direito | segurar e soltar para arremessar |
 | `1` a `5`, roda do mouse | trocar de arma |
-| `E` / `F` | pegar ou aliar-se / usar bandagem |
+| `E` / `F` | pegar, beber ou ajudar / usar bandagem |
 | `H` / `M` / `Esc` | atalhos / som / pausa |
 
 No celular, o lado esquerdo da tela anda, o direito olha e os botões fazem o resto.
@@ -63,6 +65,8 @@ Tudo fica em `index.html`, sem etapa de build. O script é dividido por comentá
 | Armas, dano e nomes dos distritos | `jogo: regras e dados` (`WEAPONS`, `VILLAGES`, `NAMES`) |
 | Comportamento dos rivais | `inteligência dos tributos` |
 | Ritmo, fases e tempestade | `diretor da partida` (e as tabelas `PHASES` e `TARGET`) |
+| Sede, fome, missões e suprimentos | `sede, fome e missões` (`MISSOES`) |
+| Partida com mais gente | `várias pessoas` |
 | Placar e cartão de resultado | `dano, morte e fim` |
 
 ## Como contribuir
